@@ -127,6 +127,14 @@
     // Runtime technique logging
     // ---------------------------------------------------------------------
     var paused = false;
+    // Nodes that the probe adds. They are not page changes.
+    var probeNodes = new WeakSet();
+    // Runs a probe step without recording it. Page calls between the steps stay recorded.
+    function quiet(fn) {
+      var before = paused;
+      paused = true;
+      try { return fn(); } finally { paused = before; }
+    }
     var log = { techniques: {}, requests: {}, dom: {}, created: { canvas: 0, iframe: 0, worker: 0, script: 0 } };
     var MAX_SOURCES = 8;
 
@@ -585,7 +593,7 @@
         };
         var domLog = function (node) {
           try {
-            if (artifactLog.dom.length >= 80) { return; }
+            if (artifactLog.dom.length >= 80 || probeNodes.has(node)) { return; }
             var d = describeNode(node);
             if (d) { artifactLog.dom.push(d); }
           } catch (e) { /* ignore */ }
@@ -883,7 +891,7 @@
         osc.connect(comp);
         comp.connect(ctx.destination);
         osc.start(0);
-        return ctx.startRendering().then(function (buffer) {
+        return ctx.startRendering().then(function (buffer) { return quiet(function () {
           var data = buffer.getChannelData(0);
           var h = 2166136261;
           var n = Math.min(data.length, 5000);
@@ -893,7 +901,7 @@
             h ^= ((v >> 8) & 255); h = Math.imul(h, 16777619);
           }
           return (h >>> 0).toString(16);
-        }).catch(function () { return null; });
+        }); }).catch(function () { return null; });
       } catch (e) { return Promise.resolve(null); }
     }
     function measureFont(family) {
@@ -940,6 +948,7 @@
       var f = null;
       try {
         f = doc.createElement('iframe');
+        probeNodes.add(f);
         f.style.cssText = 'display:none;width:0;height:0;border:0';
         f.setAttribute('aria-hidden', 'true');
         f.tabIndex = -1;
@@ -1473,7 +1482,7 @@
                 if (!adapter) { resolve(); return; }
                 var info = null;
                 if (typeof adapter.requestAdapterInfo === 'function') {
-                  Promise.resolve(adapter.requestAdapterInfo()).then(function (i) {
+                  Promise.resolve(quiet(function () { return adapter.requestAdapterInfo(); })).then(function (i) {
                     try {
                       info = i;
                       env.webgpu = { vendor: i.vendor || '', architecture: i.architecture || '', device: i.device || '', description: i.description || '' };
@@ -1580,19 +1589,31 @@
         return origJSONStringify(payload);
       } catch (e) { return '{}'; }
     }
+    // Browsers reject a beacon or a keepalive request over 64 KiB.
+    var KEEPALIVE_LIMIT = 60000;
+    function postReport(url, text, keepalive) {
+      if (!origFetch) { return; }
+      try {
+        var request = origFetch(url, { method: 'POST', body: text, headers: { 'Content-Type': 'application/json' }, keepalive: keepalive, credentials: 'omit' });
+        // A rejection must not reach the error handlers of the page.
+        if (request && request.catch) { request.catch(function () { /* ignore */ }); }
+      } catch (e) { /* ignore */ }
+    }
     function sendPayload(payload) {
       try {
         var text = trimPayload(payload);
         var url = CFG.reportUrl + (CFG.reportUrl.indexOf('?') === -1 ? '?' : '&') + 't=' + encodeURIComponent(CFG.token);
+        var blob = new Blob([text], { type: 'application/json' });
+        if (blob.size > KEEPALIVE_LIMIT) {
+          postReport(url, text, false);
+          return;
+        }
         if (origSendBeacon) {
           try {
-            var blob = new Blob([text], { type: 'application/json' });
             if (origSendBeacon(url, blob)) { return; }
           } catch (e) { /* fall through */ }
         }
-        if (origFetch) {
-          try { origFetch(url, { method: 'POST', body: text, headers: { 'Content-Type': 'application/json' }, keepalive: true, credentials: 'omit' }); } catch (e2) { /* ignore */ }
-        }
+        postReport(url, text, true);
       } catch (e) { /* ignore */ }
     }
 
@@ -1606,31 +1627,29 @@
       }
       sentPhases[phase] = true;
       collecting = true;
-      paused = true;
       var finished = false;
       var fallback = null;
       function finish(env, checks) {
         if (finished) { return; }
         finished = true;
         collecting = false;
-        paused = false;
         try { if (fallback) { clearTimeout(fallback); } } catch (e) { /* ignore */ }
-        try { sendPayload(buildPayload(env, checks || [], phase)); } catch (e) { /* ignore */ }
+        try { quiet(function () { sendPayload(buildPayload(env, checks || [], phase)); }); } catch (e) { /* ignore */ }
       }
       try {
-        var env = readBasicEnv();
+        var env = quiet(readBasicEnv);
         if (!CFG.runChecks) {
           finish(env, []);
           return;
         }
         fallback = origSetTimeout(function () {
           var lateEnv = env;
-          try { lateEnv = readBasicEnv(); } catch (e) { /* ignore */ }
+          try { lateEnv = quiet(readBasicEnv); } catch (e) { /* ignore */ }
           finish(lateEnv, []);
         }, 4000);
-        runChecks(env).then(function (checks) {
+        quiet(function () { return runChecks(env); }).then(function (checks) {
           var finalEnv = env;
-          try { finalEnv = readBasicEnv(); } catch (e) { /* ignore */ }
+          try { finalEnv = quiet(readBasicEnv); } catch (e) { /* ignore */ }
           finish(finalEnv, checks || []);
         }).catch(function () {
           finish(env, []);

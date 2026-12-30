@@ -119,6 +119,12 @@ const spoofInitScript = `
 
 const cleanNoFingerprintScript = `document.title = 'nothing interesting';`;
 
+// Many long request URLs make a report over 64 KiB.
+const largeReportScript = `
+  for (var i = 0; i < 140; i++) { fetch('/CW-' + i + '?q=' + 'a'.repeat(600)).catch(function () {}); }
+  for (var j = 0; j < 80; j++) { localStorage.setItem('CW-' + j + '-' + 'k'.repeat(95), 'v'); }
+`;
+
 class Collector {
   constructor() { this.reports = []; this.waiters = []; }
   push(report) {
@@ -245,6 +251,11 @@ async function main() {
       expect(ids2.has(id), `spoof detected: ${id}`);
     }
     expect(!ids2.has('headless_user_agent'), 'normal UA not flagged as headless UA');
+
+    console.log('\n=== Case 4: report over 64 KiB ===');
+    const large = await runCase(browser, 'largereport', largeReportScript);
+    const size = JSON.stringify(large.report).length;
+    expect(size > 65536, `large report received (${size} characters)`);
 
     console.log('\n=== Case 3: clean page without fingerprinting ===');
     const plain = await runCase(browser, 'plain', cleanNoFingerprintScript);
