@@ -262,7 +262,7 @@ node tools/zap_integration.mjs
 
 ## Research and references
 
-The design is grounded in browser fingerprinting and anti-detect detection research; see [docs/RESEARCH.md](docs/RESEARCH.md) for the full summary and mapping to this implementation. Key sources include:
+The design is grounded in browser fingerprinting and anti-detect detection research. Key sources include:
 
 - W3C, *Mitigating Browser Fingerprinting in Web Specifications* (2025) — https://www.w3.org/TR/fingerprinting-guidance/
 - Mozilla, *Large-Scale Measurement and Real-World Mitigation of Web Browser Fingerprinting in the Wild* (2026) — https://research.mozilla.org/
