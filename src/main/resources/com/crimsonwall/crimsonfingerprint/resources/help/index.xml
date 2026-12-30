@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<!DOCTYPE index
+  PUBLIC "-//Sun Microsystems Inc.//DTD JavaHelp Index Version 1.0//EN"
+         "http://java.sun.com/products/javahelp/index_1_0.dtd">
+<index version="1.0">
+  <indexitem text="CrimsonFingerprint" target="crimsonfingerprint.introduction"/>
+  <indexitem text="CrimsonFingerprint panel" target="crimsonfingerprint.panel"/>
+  <indexitem text="CrimsonFingerprint options" target="crimsonfingerprint.options"/>
+  <indexitem text="CrimsonFingerprint passive rule" target="crimsonfingerprint.pscan"/>
+  <indexitem text="CrimsonFingerprint integrity checks" target="crimsonfingerprint.checks"/>
+</index>

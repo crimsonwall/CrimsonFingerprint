@@ -1,0 +1,1681 @@
+{
+  "version": 1,
+  "notes": "CrimsonFingerprint detection catalog. Data-driven patterns (Java regex, case-insensitive) for fingerprinting techniques, vendors and runtime integrity checks. Override or extend via the options (same schema; entries with an existing id replace bundled ones).",
+  "techniques": [
+    {
+      "id": "canvas",
+      "name": "Canvas rendering",
+      "family": "RENDERING",
+      "description": "Draws text/shapes into a hidden canvas and reads back pixels or a data URL to derive a device-specific image hash.",
+      "apiPatterns": [
+        "\\btoDataURL\\s*\\(",
+        "\\bgetImageData\\s*\\(",
+        "\\bHTMLCanvasElement\\b",
+        "\\bOffscreenCanvas\\b",
+        "\\bfillText\\s*\\(",
+        "\\bstrokeText\\s*\\("
+      ],
+      "references": [
+        "https://doi.org/10.1145/3696410.3714713"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "webgl",
+      "name": "WebGL / GPU parameters",
+      "family": "RENDERING",
+      "description": "Reads GPU vendor, renderer, extensions, shader precision or rendered pixels via WebGL/WebGL2.",
+      "apiPatterns": [
+        "WEBGL_debug_renderer_info",
+        "UNMASKED_VENDOR_WEBGL",
+        "UNMASKED_RENDERER_WEBGL",
+        "WebGLRenderingContext",
+        "getParameter\\s*\\(\\s*(?:37445|37446|7936|7937)",
+        "\\breadPixels\\s*\\(",
+        "\\bgetSupportedExtensions\\s*\\("
+      ],
+      "references": [
+        "https://arxiv.org/abs/2509.09950"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "webgpu",
+      "name": "WebGPU adapter",
+      "family": "RENDERING",
+      "description": "Queries the WebGPU adapter vendor/architecture/device information.",
+      "apiPatterns": [
+        "navigator\\.gpu",
+        "\\brequestAdapter\\s*\\(",
+        "\\brequestAdapterInfo\\b"
+      ],
+      "references": [
+        "https://www.w3.org/TR/webgpu/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "audio",
+      "name": "AudioContext fingerprinting",
+      "family": "RENDERING",
+      "description": "Processes an audio signal offline or via AnalyserNode and hashes the resulting samples or frequency data.",
+      "apiPatterns": [
+        "\\bOfflineAudioContext\\b",
+        "\\bAudioContext\\s*\\(",
+        "\\bAnalyserNode\\b",
+        "\\bgetFloatFrequencyData\\b",
+        "\\bgetByteFrequencyData\\b",
+        "\\bgetChannelData\\s*\\(",
+        "\\bDynamicsCompressorNode\\b"
+      ],
+      "references": [
+        "https://doi.org/10.1145/3696410.3714713"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "fonts",
+      "name": "Font enumeration / measurement",
+      "family": "RENDERING",
+      "description": "Detects installed fonts by measuring text width or querying the FontFaceSet/local fonts API.",
+      "apiPatterns": [
+        "document\\.fonts",
+        "\\bfonts\\.check\\s*\\(",
+        "\\bmeasureText\\s*\\(",
+        "\\bqueryLocalFonts\\b",
+        "\\bFontFace\\s*\\("
+      ],
+      "references": [
+        "https://www.w3.org/2024/09/font-i18n-privacy.html"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "navigator",
+      "name": "Navigator / hardware properties",
+      "family": "DEVICE",
+      "description": "Collects navigator properties such as platform, languages, hardwareConcurrency, deviceMemory, plugins and mimeTypes.",
+      "apiPatterns": [
+        "\\bhardwareConcurrency\\b",
+        "\\bdeviceMemory\\b",
+        "navigator\\.plugins",
+        "navigator\\.mimeTypes",
+        "\\bgetHighEntropyValues\\b",
+        "\\bmaxTouchPoints\\b",
+        "\\bpdfViewerEnabled\\b"
+      ],
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ],
+      "runtimeAlert": false
+    },
+    {
+      "id": "screen",
+      "name": "Screen & window geometry",
+      "family": "DEVICE",
+      "description": "Reads screen/window dimensions, colour depth and devicePixelRatio.",
+      "apiPatterns": [
+        "screen\\.(?:width|height|availWidth|availHeight|colorDepth|pixelDepth)",
+        "\\bdevicePixelRatio\\b"
+      ],
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ],
+      "runtimeAlert": false
+    },
+    {
+      "id": "webrtc",
+      "name": "WebRTC",
+      "family": "NETWORK",
+      "description": "Creates RTCPeerConnection/ICE candidates or data channels which can expose network and media characteristics.",
+      "apiPatterns": [
+        "\\bRTCPeerConnection\\b",
+        "\\bcreateDataChannel\\b",
+        "\\bcreateOffer\\s*\\(",
+        "\\blocalDescription\\b",
+        "\\bicecandidate\\b"
+      ],
+      "references": [
+        "https://www.w3.org/TR/webrtc/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "client-hints",
+      "name": "User-Agent Client Hints",
+      "family": "NETWORK",
+      "description": "Requests high-entropy User-Agent Client Hints (platform version, architecture, model, full version list).",
+      "apiPatterns": [
+        "\\bgetHighEntropyValues\\b",
+        "\\buserAgentData\\b",
+        "Sec-CH-UA"
+      ],
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "timezone",
+      "name": "Timezone & locale",
+      "family": "LOCALE",
+      "description": "Reads the local timezone and locale via Intl and Date APIs.",
+      "apiPatterns": [
+        "\\bresolvedOptions\\s*\\(",
+        "\\bgetTimezoneOffset\\s*\\(",
+        "\\bIntl\\.DateTimeFormat\\b"
+      ],
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ],
+      "runtimeAlert": false
+    },
+    {
+      "id": "storage",
+      "name": "Client-side storage identifiers",
+      "family": "PERSISTENCE",
+      "description": "Reads or writes localStorage, sessionStorage, IndexedDB, cookies or the storage estimate API.",
+      "apiPatterns": [
+        "\\blocalStorage\\b",
+        "\\bsessionStorage\\b",
+        "\\bindexedDB\\b",
+        "\\bstorage\\.estimate\\s*\\("
+      ],
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ],
+      "runtimeAlert": false
+    },
+    {
+      "id": "media-devices",
+      "name": "Media device enumeration",
+      "family": "DEVICE",
+      "description": "Enumerates connected audio/video devices via MediaDevices.",
+      "apiPatterns": [
+        "\\benumerateDevices\\s*\\(",
+        "\\bgetUserMedia\\s*\\(",
+        "\\bmediaDevices\\b"
+      ],
+      "references": [
+        "https://www.w3.org/TR/mediacapture-streams/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "speech",
+      "name": "Speech synthesis voices",
+      "family": "LOCALE",
+      "description": "Enumerates speech synthesis voices which differ by operating system and installed voices.",
+      "apiPatterns": [
+        "\\bspeechSynthesis\\b",
+        "\\bgetVoices\\s*\\("
+      ],
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "battery",
+      "name": "Battery status",
+      "family": "DEVICE",
+      "description": "Reads battery level/charging state via the Battery Status API.",
+      "apiPatterns": [
+        "\\bgetBattery\\s*\\("
+      ],
+      "references": [
+        "https://www.w3.org/TR/battery-status/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "keyboard",
+      "name": "Keyboard layout map",
+      "family": "LOCALE",
+      "description": "Reads the keyboard layout map via the Keyboard Map API.",
+      "apiPatterns": [
+        "\\bgetLayoutMap\\s*\\("
+      ],
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "permissions",
+      "name": "Permissions API",
+      "family": "DEVICE",
+      "description": "Queries the Permissions API for notification/geolocation/camera/microphone states.",
+      "apiPatterns": [
+        "permissions\\.query\\s*\\("
+      ],
+      "references": [
+        "https://www.w3.org/TR/permissions/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "media-capabilities",
+      "name": "Media codec capabilities",
+      "family": "DEVICE",
+      "description": "Probes supported media codecs via canPlayType, MediaSource.isTypeSupported or MediaCapabilities.decodingInfo.",
+      "apiPatterns": [
+        "\\bisTypeSupported\\s*\\(",
+        "\\bdecodingInfo\\s*\\(",
+        "\\bcanPlayType\\s*\\("
+      ],
+      "references": [
+        "https://www.w3.org/TR/media-capabilities/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "performance",
+      "name": "Performance / memory",
+      "family": "DEVICE",
+      "description": "Reads performance.memory heap statistics or timing side channels.",
+      "apiPatterns": [
+        "performance\\.memory",
+        "\\bjsHeapSizeLimit\\b",
+        "\\busedJSHeapSize\\b"
+      ],
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "javascript-engine",
+      "name": "JavaScript engine fingerprinting",
+      "family": "DEVICE",
+      "description": "Fingerprints the JavaScript engine via error stacks, function source, math behaviour or navigator.productSub.",
+      "apiPatterns": [
+        "navigator\\.productSub",
+        "new\\s+Error\\s*\\(\\s*\\)\\.stack",
+        "Function\\.prototype\\.toString",
+        "eval\\.toString\\s*\\("
+      ],
+      "references": [
+        "https://arxiv.org/abs/2509.09950"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "automation",
+      "name": "Automation / anti-detect fingerprints",
+      "family": "AUTOMATION",
+      "description": "Reads automation markers such as navigator.webdriver, cdc_ properties or browser-injected globals.",
+      "apiPatterns": [
+        "navigator\\.webdriver",
+        "\\$cdc_",
+        "__playwright",
+        "__webdriver",
+        "__selenium",
+        "HeadlessChrome",
+        "domAutomation"
+      ],
+      "references": [
+        "https://fingerprint.com/blog/anti-detect-browser-detection/"
+      ],
+      "runtimeAlert": true
+    },
+    {
+      "id": "behavioral",
+      "name": "Behavioural collection",
+      "family": "BEHAVIOURAL",
+      "description": "Collects user interaction, pointer or device-motion events often used by bot-detection and fraud systems.",
+      "apiPatterns": [
+        "DeviceMotionEvent",
+        "DeviceOrientationEvent",
+        "addEventListener\\s*\\(\\s*['\\\"](?:mousemove|keydown|touchstart|pointermove)"
+      ],
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ],
+      "runtimeAlert": true
+    }
+  ],
+  "vendors": [
+    {
+      "id": "fingerprintjs",
+      "name": "FingerprintJS / Fingerprint",
+      "category": "DEVICE_FINGERPRINTING",
+      "patterns": [
+        "fpjs\\.io",
+        "fingerprintjs",
+        "fingerprint\\.com",
+        "\\bFingerprintJS\\b",
+        "__fpjs",
+        "\\bvisitorId\\b",
+        "\\bgetVisitorId\\b"
+      ],
+      "cookiePatterns": [
+        "^_iid$",
+        "^__fpjs"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "webgl",
+        "audio",
+        "fonts",
+        "navigator",
+        "screen",
+        "timezone",
+        "client-hints"
+      ],
+      "notes": "Open-source and commercial device fingerprinting SDK (Fingerprint Pro).",
+      "references": [
+        "https://github.com/fingerprintjs/fingerprintjs"
+      ]
+    },
+    {
+      "id": "botd",
+      "name": "FingerprintJS BotD",
+      "category": "BOT_DETECTION",
+      "patterns": [
+        "cdn\\.botd",
+        "botd(?:\\.min)?\\.js",
+        "\\bBotD\\s*\\.\\s*(?:load|detect)",
+        "window\\.BotD"
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "automation",
+        "navigator",
+        "canvas",
+        "webgl",
+        "fonts"
+      ],
+      "notes": "Open-source bot detection library from Fingerprint.",
+      "references": [
+        "https://github.com/fingerprintjs/BotD"
+      ]
+    },
+    {
+      "id": "clientjs",
+      "name": "ClientJS",
+      "category": "DEVICE_FINGERPRINTING",
+      "patterns": [
+        "clientjs(?:\\.min)?\\.js",
+        "\\bClientJS\\b",
+        "\\bgetCanvasFingerprint\\s*\\(",
+        "\\bgetFingerprint\\s*\\("
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "fonts",
+        "navigator",
+        "screen",
+        "timezone",
+        "webgl",
+        "audio"
+      ],
+      "notes": "Client-side device fingerprinting library.",
+      "references": [
+        "https://github.com/jackspirou/clientjs"
+      ]
+    },
+    {
+      "id": "fingerprint2",
+      "name": "FingerprintJS2",
+      "category": "DEVICE_FINGERPRINTING",
+      "patterns": [
+        "fingerprint2(?:\\.min)?\\.js",
+        "\\bFingerprint2\\b",
+        "new\\s+Fingerprint2\\b"
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "webgl",
+        "audio",
+        "fonts",
+        "navigator",
+        "screen",
+        "timezone",
+        "speech"
+      ],
+      "notes": "Legacy FingerprintJS v2 library.",
+      "references": [
+        "https://github.com/fingerprintjs/fingerprintjs/tree/v2"
+      ]
+    },
+    {
+      "id": "datadome",
+      "name": "DataDome",
+      "category": "BOT_MANAGEMENT",
+      "patterns": [
+        "datadome",
+        "dd_cookie_test",
+        "captcha-delivery\\.com",
+        "x-datadome",
+        "datadome\\.co"
+      ],
+      "cookiePatterns": [
+        "^datadome$",
+        "^dd_cookie_test_",
+        "^datadome_"
+      ],
+      "headerPatterns": [
+        "^x-datadome",
+        "^x-dd-b$"
+      ],
+      "techniques": [
+        "canvas",
+        "webgl",
+        "navigator",
+        "webrtc",
+        "fonts",
+        "automation"
+      ],
+      "notes": "DataDome bot protection script/tags and cookies.",
+      "references": [
+        "https://datadome.co/"
+      ]
+    },
+    {
+      "id": "perimeterx",
+      "name": "HUMAN Security / PerimeterX",
+      "category": "BOT_MANAGEMENT",
+      "patterns": [
+        "perimeterx",
+        "px-cdn",
+        "client\\.perimeterx\\.net",
+        "_pxAppId",
+        "window\\.PX\\b",
+        "px\\.min\\.js"
+      ],
+      "cookiePatterns": [
+        "^_px2$",
+        "^_px3$",
+        "^_pxhd$",
+        "^_pxvid$",
+        "^pxvid$",
+        "^_pxde$",
+        "^pxcts$",
+        "^_pxff_"
+      ],
+      "headerPatterns": [
+        "^x-px"
+      ],
+      "techniques": [
+        "canvas",
+        "webgl",
+        "navigator",
+        "automation",
+        "behavioral"
+      ],
+      "notes": "PerimeterX/HUMAN bot management JavaScript sensor and cookies.",
+      "references": [
+        "https://www.humansecurity.com/"
+      ]
+    },
+    {
+      "id": "akamai",
+      "name": "Akamai Bot Manager",
+      "category": "BOT_MANAGEMENT",
+      "patterns": [
+        "sensor_data",
+        "_abck",
+        "bm_sz",
+        "ak_bmsc",
+        "bm_sv",
+        "bm_mi",
+        "akamai-bm-"
+      ],
+      "cookiePatterns": [
+        "^_abck$",
+        "^bm_sz$",
+        "^bm_sv$",
+        "^ak_bmsc$",
+        "^bm_mi$",
+        "^sec_cpt$",
+        "^bm_sz$"
+      ],
+      "headerPatterns": [
+        "^x-akamai"
+      ],
+      "techniques": [
+        "canvas",
+        "webgl",
+        "navigator",
+        "automation",
+        "behavioral"
+      ],
+      "notes": "Akamai Bot Manager sensor payloads and cookies (_abck/bm_sz family).",
+      "references": [
+        "https://techdocs.akamai.com/bot-manager/"
+      ]
+    },
+    {
+      "id": "cloudflare-bot",
+      "name": "Cloudflare Bot Management / Turnstile",
+      "category": "BOT_MANAGEMENT",
+      "patterns": [
+        "challenges\\.cloudflare\\.com",
+        "cf-turnstile",
+        "cdn-cgi/challenge-platform",
+        "__CF\\$cv\\$params",
+        "cf_chl",
+        "\\bTurnstile\\b",
+        "turnstile\\.render\\s*\\("
+      ],
+      "cookiePatterns": [
+        "^cf_clearance$",
+        "^__cf_bm$",
+        "^__cfruid$",
+        "^cf_chl_2$",
+        "^cf_chl_prog$",
+        "^cf_chl_rc_m$"
+      ],
+      "headerPatterns": [
+        "^cf-mitigated$"
+      ],
+      "techniques": [
+        "canvas",
+        "webgl",
+        "navigator",
+        "automation"
+      ],
+      "notes": "Cloudflare challenge platform, Turnstile and bot-management cookies.",
+      "references": [
+        "https://developers.cloudflare.com/turnstile/"
+      ]
+    },
+    {
+      "id": "kasada",
+      "name": "Kasada",
+      "category": "BOT_MANAGEMENT",
+      "patterns": [
+        "\\bkpsdk\\b",
+        "kpsdk-cd",
+        "x-kpsdk",
+        "\\bKasada\\b"
+      ],
+      "cookiePatterns": [
+        "^x-kpsdk-",
+        "^kpsdk"
+      ],
+      "headerPatterns": [
+        "^x-kpsdk-"
+      ],
+      "techniques": [
+        "canvas",
+        "webgl",
+        "navigator",
+        "automation"
+      ],
+      "notes": "Kasada bot defense SDK and x-kpsdk headers/cookies.",
+      "references": [
+        "https://www.kasada.io/"
+      ]
+    },
+    {
+      "id": "imperva-incapsula",
+      "name": "Imperva / Incapsula",
+      "category": "BOT_MANAGEMENT",
+      "patterns": [
+        "incapsula",
+        "incap_ses",
+        "visid_incap",
+        "reese84",
+        "_incap_",
+        "nlbi_"
+      ],
+      "cookiePatterns": [
+        "^incap_ses_",
+        "^visid_incap_",
+        "^reese84$",
+        "^nlbi_"
+      ],
+      "headerPatterns": [
+        "^x-iinfo$",
+        "^x-cdn$"
+      ],
+      "techniques": [
+        "canvas",
+        "webgl",
+        "navigator",
+        "automation"
+      ],
+      "notes": "Imperva/Incapsula bot mitigation and reese84 token.",
+      "references": [
+        "https://www.imperva.com/"
+      ]
+    },
+    {
+      "id": "aws-waf",
+      "name": "AWS WAF Bot Control / Captcha",
+      "category": "BOT_MANAGEMENT",
+      "patterns": [
+        "awswaf",
+        "aws-waf-token",
+        "AwsWafIntegration",
+        "token\\.awswaf\\.com",
+        "captcha\\.awswaf\\.com"
+      ],
+      "cookiePatterns": [
+        "^aws-waf-token$"
+      ],
+      "headerPatterns": [
+        "^x-aws-waf-token$"
+      ],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "automation"
+      ],
+      "notes": "AWS WAF challenge/CAPTCHA script and token cookie.",
+      "references": [
+        "https://docs.aws.amazon.com/waf/latest/developerguide/waf-captcha-and-challenge.html"
+      ]
+    },
+    {
+      "id": "threatmetrix",
+      "name": "ThreatMetrix (LexisNexis)",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "online-metrix\\.net",
+        "threatmetrix",
+        "\\bThreatMetrix\\b",
+        "tmx_"
+      ],
+      "cookiePatterns": [
+        "^tmx_",
+        "^tpx",
+        "^TPC$"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "fonts",
+        "behavioral"
+      ],
+      "notes": "ThreatMetrix/Defend Trust device fingerprinting and session profiling.",
+      "references": [
+        "https://risk.lexisnexis.com/products/threatmetrix"
+      ]
+    },
+    {
+      "id": "biocatch",
+      "name": "BioCatch",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "biocatch",
+        "\\bbcx\\b",
+        "BioCatch",
+        "BIO_CATCH"
+      ],
+      "cookiePatterns": [
+        "^bcx"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "behavioral",
+        "navigator"
+      ],
+      "notes": "BioCatch behavioural biometrics SDK.",
+      "references": [
+        "https://www.biocatch.com/"
+      ]
+    },
+    {
+      "id": "sift",
+      "name": "Sift",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "siftscience",
+        "cdn\\.siftscience",
+        "_sift_sessions",
+        "sift_sess",
+        "__sift",
+        "siftscience\\.com"
+      ],
+      "cookiePatterns": [
+        "^_sift_sessions$",
+        "^sift_sess$",
+        "^__sift"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "behavioral"
+      ],
+      "notes": "Sift device/session fraud detection.",
+      "references": [
+        "https://sift.com/"
+      ]
+    },
+    {
+      "id": "forter",
+      "name": "Forter",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "\\bforter\\b",
+        "forter\\.com",
+        "forterToken",
+        "__forter"
+      ],
+      "cookiePatterns": [
+        "^forter",
+        "^__forter"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "behavioral"
+      ],
+      "notes": "Forter fraud prevention SDK.",
+      "references": [
+        "https://www.forter.com/"
+      ]
+    },
+    {
+      "id": "seon",
+      "name": "SEON",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "seon\\.io",
+        "api\\.seon",
+        "seon-sdk",
+        "_seon",
+        "\\bSEON\\b"
+      ],
+      "cookiePatterns": [
+        "^_seon",
+        "^seon"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "behavioral"
+      ],
+      "notes": "SEON fraud prevention and digital footprint enrichment.",
+      "references": [
+        "https://seon.io/"
+      ]
+    },
+    {
+      "id": "castle",
+      "name": "Castle",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "castle\\.io",
+        "castle_",
+        "__cuid",
+        "\\bCastle\\b"
+      ],
+      "cookiePatterns": [
+        "^__cuid$",
+        "^castle"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "behavioral"
+      ],
+      "notes": "Castle account/device integrity SDK.",
+      "references": [
+        "https://castle.io/"
+      ]
+    },
+    {
+      "id": "maxmind",
+      "name": "MaxMind",
+      "category": "DEVICE_FINGERPRINTING",
+      "patterns": [
+        "maxmind\\.com",
+        "js\\.maxmind",
+        "\\bMaxMind\\b"
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "navigator",
+        "screen",
+        "timezone"
+      ],
+      "notes": "MaxMind GeoIP/device intelligence JavaScript.",
+      "references": [
+        "https://www.maxmind.com/"
+      ]
+    },
+    {
+      "id": "iovation",
+      "name": "Iovation (TransUnion)",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "iovation",
+        "io_bb",
+        "iovation\\.com"
+      ],
+      "cookiePatterns": [
+        "^io_bb$",
+        "^io_token"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "fonts"
+      ],
+      "notes": "Iovation device reputation/fingerprinting (io_bb).",
+      "references": [
+        "https://www.transunion.com/"
+      ]
+    },
+    {
+      "id": "kount",
+      "name": "Kount (Equifax)",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "kount\\.com",
+        "\\bKount\\b",
+        "kount\\.js"
+      ],
+      "cookiePatterns": [
+        "^kount"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "behavioral"
+      ],
+      "notes": "Kount device fingerprinting and fraud scoring.",
+      "references": [
+        "https://www.kount.com/"
+      ]
+    },
+    {
+      "id": "arkose",
+      "name": "Arkose Labs",
+      "category": "BOT_MANAGEMENT",
+      "patterns": [
+        "arkoselabs",
+        "funcaptcha",
+        "fc-token",
+        "FunCaptcha",
+        "\\bArkose\\b"
+      ],
+      "cookiePatterns": [
+        "^fc-token"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "automation"
+      ],
+      "notes": "Arkose Labs/FunCaptcha challenge platform.",
+      "references": [
+        "https://www.arkoselabs.com/"
+      ]
+    },
+    {
+      "id": "hcaptcha",
+      "name": "hCaptcha",
+      "category": "CAPTCHA",
+      "patterns": [
+        "hcaptcha\\.com",
+        "h-captcha",
+        "hcaptcha\\.render\\s*\\("
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "automation"
+      ],
+      "notes": "hCaptcha challenge widget.",
+      "references": [
+        "https://www.hcaptcha.com/"
+      ]
+    },
+    {
+      "id": "recaptcha",
+      "name": "Google reCAPTCHA",
+      "category": "CAPTCHA",
+      "patterns": [
+        "google\\.com/recaptcha",
+        "gstatic\\.com/recaptcha",
+        "\\bgrecaptcha\\b"
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "automation"
+      ],
+      "notes": "Google reCAPTCHA v2/v3/Enterprise widget and score API.",
+      "references": [
+        "https://developers.google.com/recaptcha"
+      ]
+    },
+    {
+      "id": "id5",
+      "name": "ID5",
+      "category": "IDENTITY_RESOLUTION",
+      "patterns": [
+        "id5-sync\\.com",
+        "\\bID5\\b",
+        "id5\\.js"
+      ],
+      "cookiePatterns": [
+        "^id5",
+        "^_id5"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "storage"
+      ],
+      "notes": "ID5 identity resolution/synchronisation.",
+      "references": [
+        "https://id5.io/"
+      ]
+    },
+    {
+      "id": "liveramp",
+      "name": "LiveRamp",
+      "category": "IDENTITY_RESOLUTION",
+      "patterns": [
+        "rlcdn\\.com",
+        "launch\\.rlcdn",
+        "\\bLiveRamp\\b"
+      ],
+      "cookiePatterns": [
+        "^_rlcdn",
+        "^rl_"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "storage"
+      ],
+      "notes": "LiveRamp identity resolution (rlcdn).",
+      "references": [
+        "https://liveramp.com/"
+      ]
+    },
+    {
+      "id": "tradedesk",
+      "name": "The Trade Desk",
+      "category": "IDENTITY_RESOLUTION",
+      "patterns": [
+        "adsrvr\\.org",
+        "\\bTDID\\b",
+        "\\bTDCPM\\b"
+      ],
+      "cookiePatterns": [
+        "^TDID$",
+        "^TDCPM$",
+        "^adiv"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "navigator",
+        "storage"
+      ],
+      "notes": "The Trade Desk advertising identity cookies.",
+      "references": [
+        "https://www.thetradedesk.com/"
+      ]
+    },
+    {
+      "id": "adobe-audience-manager",
+      "name": "Adobe Audience Manager",
+      "category": "IDENTITY_RESOLUTION",
+      "patterns": [
+        "demdex\\.net",
+        "\\bdemdex\\b",
+        "dpm\\.demdex"
+      ],
+      "cookiePatterns": [
+        "^demdex$",
+        "^dextp",
+        "^AMCV_"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "navigator",
+        "storage"
+      ],
+      "notes": "Adobe Audience Manager visitor ID service.",
+      "references": [
+        "https://business.adobe.com/products/audience-manager/adobe-audience-manager.html"
+      ]
+    },
+    {
+      "id": "lotame",
+      "name": "Lotame",
+      "category": "IDENTITY_RESOLUTION",
+      "patterns": [
+        "crwdcntrl\\.net",
+        "\\b_cc_id\\b",
+        "lotame"
+      ],
+      "cookiePatterns": [
+        "^_cc_id$",
+        "^cc_"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "navigator",
+        "storage"
+      ],
+      "notes": "Lotame DMP/identity cookie.",
+      "references": [
+        "https://www.lotame.com/"
+      ]
+    },
+    {
+      "id": "neuroid",
+      "name": "NeuroID",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "neuroid",
+        "NeuroID",
+        "nid\\.js"
+      ],
+      "cookiePatterns": [
+        "^neuroid",
+        "^_nid"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "behavioral"
+      ],
+      "notes": "NeuroID behavioural analytics/fraud signals.",
+      "references": [
+        "https://www.neuro-id.com/"
+      ]
+    },
+    {
+      "id": "sardine",
+      "name": "Sardine",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "sardine\\.ai",
+        "\\bsardine\\b",
+        "_sardine"
+      ],
+      "cookiePatterns": [
+        "^_sardine",
+        "^sardine"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "behavioral"
+      ],
+      "notes": "Sardine fraud/risk device intelligence.",
+      "references": [
+        "https://www.sardine.ai/"
+      ]
+    },
+    {
+      "id": "feedzai",
+      "name": "Feedzai",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "feedzai",
+        "feedzai\\.com"
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "behavioral",
+        "navigator"
+      ],
+      "notes": "Feedzai fraud detection/behavioural biometrics.",
+      "references": [
+        "https://feedzai.com/"
+      ]
+    },
+    {
+      "id": "riskified",
+      "name": "Riskified",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "riskified",
+        "riskified\\.com",
+        "beacon\\.riskified"
+      ],
+      "cookiePatterns": [
+        "^_riskified",
+        "^riskified"
+      ],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "behavioral"
+      ],
+      "notes": "Riskified e-commerce fraud prevention.",
+      "references": [
+        "https://www.riskified.com/"
+      ]
+    },
+    {
+      "id": "signifyd",
+      "name": "Signifyd",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "signifyd",
+        "signifyd\\.com"
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "behavioral"
+      ],
+      "notes": "Signifyd commerce protection.",
+      "references": [
+        "https://www.signifyd.com/"
+      ]
+    },
+    {
+      "id": "clearsale",
+      "name": "ClearSale",
+      "category": "FRAUD_DETECTION",
+      "patterns": [
+        "clearsale",
+        "clearsale\\.com"
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "canvas",
+        "navigator",
+        "behavioral"
+      ],
+      "notes": "ClearSale fraud prevention fingerprinting.",
+      "references": [
+        "https://www.clear.sale/"
+      ]
+    },
+    {
+      "id": "deviceatlas",
+      "name": "DeviceAtlas",
+      "category": "DEVICE_FINGERPRINTING",
+      "patterns": [
+        "deviceatlas",
+        "DeviceAtlas",
+        "da\\.js"
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "navigator",
+        "screen",
+        "client-hints"
+      ],
+      "notes": "DeviceAtlas device detection/fingerprinting.",
+      "references": [
+        "https://deviceatlas.com/"
+      ]
+    },
+    {
+      "id": "51degrees",
+      "name": "51Degrees",
+      "category": "DEVICE_FINGERPRINTING",
+      "patterns": [
+        "51degrees",
+        "51Degrees",
+        "51d\\.js"
+      ],
+      "cookiePatterns": [
+        "^51d_"
+      ],
+      "headerPatterns": [
+        "^51d-"
+      ],
+      "techniques": [
+        "navigator",
+        "screen",
+        "client-hints"
+      ],
+      "notes": "51Degrees device detection.",
+      "references": [
+        "https://51degrees.com/"
+      ]
+    },
+    {
+      "id": "wurfl",
+      "name": "WURFL (ScientiaMobile)",
+      "category": "DEVICE_FINGERPRINTING",
+      "patterns": [
+        "wurfl\\.io",
+        "\\bWURFL\\b",
+        "wurfl"
+      ],
+      "cookiePatterns": [],
+      "headerPatterns": [],
+      "techniques": [
+        "navigator",
+        "screen",
+        "client-hints"
+      ],
+      "notes": "WURFL device detection cloud.",
+      "references": [
+        "https://www.scientiamobile.com/"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "automation_webdriver",
+      "name": "Automation: navigator.webdriver is true",
+      "category": "AUTOMATION",
+      "severity": "HIGH",
+      "description": "The browser reports navigator.webdriver = true, which indicates control by WebDriver/Selenium or a similar automation protocol.",
+      "solution": "Run browsers without automation flags when testing real-user behaviour, or treat this signal as intentional when testing bot defences.",
+      "references": [
+        "https://www.w3.org/TR/webdriver2/#dom-navigator-webdriver"
+      ]
+    },
+    {
+      "id": "automation_globals",
+      "name": "Automation globals or DOM markers",
+      "category": "AUTOMATION",
+      "severity": "HIGH",
+      "description": "Known WebDriver/Selenium/Playwright/Puppeteer globals, cdc_/wdc_ document properties or webdriver/selenium/driver attributes were found.",
+      "solution": "Remove automation framework artifacts or expect bot-defence systems to flag the session.",
+      "references": [
+        "https://fingerprint.com/blog/anti-detect-browser-detection/"
+      ]
+    },
+    {
+      "id": "exposed_binding",
+      "name": "Automation binding exposed on window",
+      "category": "AUTOMATION",
+      "severity": "MEDIUM",
+      "description": "A window function carries the __installed marker used by Playwright's exposeFunction/exposeBinding.",
+      "solution": "Avoid exposing bindings into the page origin or expect automation detection.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "headless_user_agent",
+      "name": "Headless browser user agent",
+      "category": "AUTOMATION",
+      "severity": "MEDIUM",
+      "description": "The user agent contains HeadlessChrome, PhantomJS or SlimerJS.",
+      "solution": "Use a headed browser profile when realistic fingerprint values matter.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "headless_markers",
+      "name": "Headless / incomplete browser markers",
+      "category": "AUTOMATION",
+      "severity": "MEDIUM",
+      "description": "Headless markers were observed: zero outer window size, missing window.chrome for a desktop Chrome user agent.",
+      "solution": "Verify the browser is not a bare headless/embedded view before trusting fingerprint results.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "native_tampering",
+      "name": "Native browser functions or getters overridden",
+      "category": "TAMPERING",
+      "severity": "MEDIUM",
+      "description": "One or more built-in functions/getters no longer look native according to Function.prototype.toString (or were already non-native before the probe ran). This is the signature of anti-detect spoofing scripts and privacy extensions.",
+      "solution": "If this is unexpected, identify the extension/user-script or page script patching browser APIs. If you are deliberately spoofing, keep values consistent across realms.",
+      "references": [
+        "https://blog.castle.io/detecting-noise-in-canvas-fingerprinting"
+      ]
+    },
+    {
+      "id": "prototype_lie",
+      "name": "Overrides hidden from the page realm",
+      "category": "TAMPERING",
+      "severity": "MEDIUM",
+      "description": "A fresh about:blank iframe's native getters/toString disagree with the page realm's values, indicating navigator/screen/function overrides (including Proxy-wrapped native getters that hide their source).",
+      "solution": "Treat as spoofing evidence; compare the reported native values with the page-reported values.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "navigator_own_property",
+      "name": "Navigator properties defined on the instance",
+      "category": "TAMPERING",
+      "severity": "MEDIUM",
+      "description": "Navigator properties such as platform, languages, hardwareConcurrency or webdriver were defined on the navigator object instead of Navigator.prototype. Real Chrome exposes them on the prototype.",
+      "solution": "Spoof at the engine/launch layer or consistently on the prototype if testing; note that instance overrides are easy to detect.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "webdriver_writable",
+      "name": "navigator.webdriver redefined",
+      "category": "TAMPERING",
+      "severity": "MEDIUM",
+      "description": "navigator.webdriver was redefined as an own/data/writable/setter property instead of the native prototype getter.",
+      "solution": "Do not overwrite navigator.webdriver; use a non-automated browser profile.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "canvas_unstable",
+      "name": "Canvas output is unstable between reads",
+      "category": "TAMPERING",
+      "severity": "MEDIUM",
+      "description": "Rendering the same canvas scene twice produced different data URLs or pixel data. Real browsers are deterministic within a session; per-read canvas noise is a spoofing signal.",
+      "solution": "If noise is intentional (privacy hardening), make it deterministic per session and consistent across canvas/OffscreenCanvas/worker contexts.",
+      "references": [
+        "http://pryntid.com/blog/detecting-canvas-spoofing"
+      ]
+    },
+    {
+      "id": "canvas_noise",
+      "name": "Canvas pixel noise on a solid fill",
+      "category": "TAMPERING",
+      "severity": "MEDIUM",
+      "description": "Reading back a solid-fill canvas did not return the exact fill colour. Pixel perturbation (rather than per-read instability) was detected.",
+      "solution": "Review canvas spoofing configuration; pixel-level noise is detectable with a proof-of-work/known-pixel check.",
+      "references": [
+        "https://blog.castle.io/detecting-noise-in-canvas-fingerprinting"
+      ]
+    },
+    {
+      "id": "canvas_realm_mismatch",
+      "name": "DOM canvas and OffscreenCanvas differ",
+      "category": "TAMPERING",
+      "severity": "MEDIUM",
+      "description": "The same scene rendered on a DOM canvas and an OffscreenCanvas produced different pixels while each was individually stable. Spoofing applied to only one canvas API is detectable.",
+      "solution": "Apply canvas modifications uniformly across HTMLCanvasElement, OffscreenCanvas and worker contexts.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "webgl_noise",
+      "name": "WebGL readPixels noise",
+      "category": "TAMPERING",
+      "severity": "MEDIUM",
+      "description": "WebGL readPixels of a solid clear colour was not pixel-exact or differed between reads. GPU-pixel noise spoofing was detected.",
+      "solution": "Apply identical deterministic GPU output handling across WebGL1/WebGL2 if spoofing.",
+      "references": [
+        "http://pryntid.com/blog/detecting-canvas-spoofing"
+      ]
+    },
+    {
+      "id": "audio_noise",
+      "name": "AudioContext output is unstable",
+      "category": "TAMPERING",
+      "severity": "MEDIUM",
+      "description": "Two identical OfflineAudioContext renders produced different hashes, indicating per-render audio noise.",
+      "solution": "Make audio noise deterministic per session if intentional.",
+      "references": [
+        "https://blog.castle.io/detecting-noise-in-canvas-fingerprinting"
+      ]
+    },
+    {
+      "id": "webgl_renderer_mismatch",
+      "name": "WebGL1 and WebGL2 renderer mismatch",
+      "category": "INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "WebGL1 and WebGL2 returned different vendor/renderer strings. Both contexts come from the same GPU process, so a mismatch indicates one prototype was patched.",
+      "solution": "Patch both WebGLRenderingContext and WebGL2RenderingContext consistently.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "software_renderer",
+      "name": "Software WebGL renderer",
+      "category": "ENVIRONMENT",
+      "severity": "INFO",
+      "description": "WebGL reports a software renderer such as SwiftShader, llvmpipe or Mesa offscreen. This is common on servers, containers and VMs without GPU acceleration.",
+      "solution": "Not necessarily malicious; note it as an automation/environment signal and consider hardware acceleration for realistic tests.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "vm_renderer",
+      "name": "Virtual machine or emulator GPU",
+      "category": "ENVIRONMENT",
+      "severity": "INFO",
+      "description": "WebGL reports a virtual machine or emulator adapter (VMware, VirtualBox, QEMU, Hyper-V, Android emulator).",
+      "solution": "Note as an environment signal; use bare-metal/GPU profiles if testing consumer devices.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "gpu_inconsistent",
+      "name": "GPU renderer contradicts platform or WebGPU",
+      "category": "INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "The GPU vendor/renderer string contradicts the claimed operating system or the WebGPU adapter.",
+      "solution": "Keep GPU strings consistent with the claimed platform and WebGPU adapter info.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "ua_ch_mismatch",
+      "name": "User-Agent and Client Hints disagree",
+      "category": "INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "navigator.userAgentData brands/platform/mobile contradict the User-Agent string (for example Chromium brand version differs from Chrome/ version, platform mismatch, or Headless brand).",
+      "solution": "Set a consistent user agent and Client Hints set, or use a real browser profile.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "platform_ua_mismatch",
+      "name": "Platform/vendor contradicts User-Agent",
+      "category": "INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "navigator.platform or navigator.vendor contradicts the claimed User-Agent or UA-CH platform.",
+      "solution": "Keep navigator.platform, vendor and UA-CH platform consistent with the User-Agent.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "engine_mismatch",
+      "name": "JavaScript engine contradicts claimed browser",
+      "category": "INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "Engine behaviour (eval source length, navigator.productSub) contradicts the browser/engine named in the User-Agent.",
+      "solution": "Do not claim Firefox/Safari while running Chromium (or vice versa); use the matching engine.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "version_vector_mismatch",
+      "name": "Browser version contradicts available features",
+      "category": "INCONSISTENCY",
+      "severity": "LOW",
+      "description": "The claimed Chrome major version is inconsistent with the JavaScript features present or missing in the engine (for example features from a much newer Chrome are present, or old features are missing).",
+      "solution": "Claim a version that matches the actual engine build.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "timezone_inconsistent",
+      "name": "Timezone APIs disagree",
+      "category": "INCONSISTENCY",
+      "severity": "LOW",
+      "description": "Intl.DateTimeFormat timezone offset differs from Date.prototype.getTimezoneOffset(). Spoofing only one API leaves an inconsistency.",
+      "solution": "Override timezone at the context/browser level or patch both APIs consistently.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "permissions_inconsistent",
+      "name": "Notification permission APIs disagree",
+      "category": "INCONSISTENCY",
+      "severity": "LOW",
+      "description": "Notification.permission is denied while navigator.permissions.query reports prompt, a known headless-browser trait.",
+      "solution": "Use a normal browser profile or align the permission state.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "plugins_inconsistent",
+      "name": "Plugin/MIME type arrays are inconsistent",
+      "category": "TAMPERING",
+      "severity": "MEDIUM",
+      "description": "navigator.plugins or navigator.mimeTypes are not native PluginArray/MimeTypeArray instances, only one is empty, or a MIME type's enabledPlugin is not in the plugin list.",
+      "solution": "Fake plugin arrays consistently using native prototypes and objects, or do not fake them.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "impossible_hardware",
+      "name": "Impossible hardware values",
+      "category": "TAMPERING",
+      "severity": "LOW",
+      "description": "hardwareConcurrency is not an integer from 1 to 256 or deviceMemory is not a power of two from 0.25 to 64.",
+      "solution": "Set plausible hardware values from real device profiles.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "window_geometry_impossible",
+      "name": "Impossible screen/window geometry",
+      "category": "TAMPERING",
+      "severity": "LOW",
+      "description": "Screen/window values are impossible (available area larger than screen, non-positive size, non-finite dimensions or devicePixelRatio <= 0).",
+      "solution": "Keep screen, available area and devicePixelRatio values internally consistent.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "media_query_mismatch",
+      "name": "CSS media queries disagree with screen values",
+      "category": "INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "The device size reported by CSS matchMedia differs from screen.width/height (beyond rotation/zoom rounding). Screen values edited only in JavaScript were detected.",
+      "solution": "Change screen metrics at the browser/emulation layer so CSS and JavaScript agree.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "touch_platform_mismatch",
+      "name": "Mobile platform claimed without touch",
+      "category": "INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "A mobile User-Agent/UA-CH is claimed but maxTouchPoints is 0 and ontouchstart is absent.",
+      "solution": "Use mobile emulation when claiming a phone, including touch support.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "codec_inconsistent",
+      "name": "Media codec APIs disagree",
+      "category": "TAMPERING",
+      "severity": "LOW",
+      "description": "canPlayType() and MediaSource.isTypeSupported() disagree about H.264/AAC support, indicating one was patched.",
+      "solution": "Patch codec support consistently across media APIs.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "fonts_platform_mismatch",
+      "name": "Fonts contradict claimed platform",
+      "category": "INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "Two or more fonts exclusive to another desktop OS (macOS-only or Windows-only) were detected for the claimed platform.",
+      "solution": "Use font sets that match the platform being emulated.",
+      "references": [
+        "https://whiskerjs.com/docs/integrity/"
+      ]
+    },
+    {
+      "id": "worker_mismatch",
+      "name": "Web Worker fingerprint differs from page",
+      "category": "INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "A Web Worker reports different navigator/timezone values than the main page (for example the page was spoofed but workers were not, or vice versa).",
+      "solution": "Apply spoofing consistently to WorkerGlobalScope or across all execution contexts.",
+      "references": [
+        "https://kitsune.id/detections"
+      ]
+    },
+    {
+      "id": "header_ua_mismatch",
+      "name": "HTTP User-Agent header differs from navigator.userAgent",
+      "category": "REQUEST_INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "The User-Agent header ZAP received differs from navigator.userAgent reported by the probe, indicating header rewriting or JavaScript-level spoofing.",
+      "solution": "Keep HTTP headers and JavaScript-visible values consistent.",
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ]
+    },
+    {
+      "id": "header_platform_mismatch",
+      "name": "Sec-CH-UA-Platform header differs from JavaScript platform",
+      "category": "REQUEST_INCONSISTENCY",
+      "severity": "MEDIUM",
+      "description": "The Sec-CH-UA-Platform request header differs from navigator.userAgentData.platform / navigator.platform-derived platform.",
+      "solution": "Keep Client Hints headers consistent with navigator.userAgentData and navigator.platform.",
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ]
+    },
+    {
+      "id": "header_language_mismatch",
+      "name": "Accept-Language header differs from navigator.languages",
+      "category": "REQUEST_INCONSISTENCY",
+      "severity": "LOW",
+      "description": "The primary Accept-Language header value differs from navigator.languages[0]/navigator.language.",
+      "solution": "Keep Accept-Language consistent with navigator.languages.",
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ]
+    },
+    {
+      "id": "header_mobile_mismatch",
+      "name": "Sec-CH-UA-Mobile header differs from User-Agent",
+      "category": "REQUEST_INCONSISTENCY",
+      "severity": "LOW",
+      "description": "Sec-CH-UA-Mobile contradicts the mobile token in the User-Agent / navigator.userAgentData.mobile.",
+      "solution": "Keep Client Hints headers consistent with the User-Agent.",
+      "references": [
+        "https://www.w3.org/TR/fingerprinting-guidance/"
+      ]
+    }
+  ]
+}

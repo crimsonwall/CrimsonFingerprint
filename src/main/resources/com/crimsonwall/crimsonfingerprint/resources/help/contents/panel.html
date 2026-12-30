@@ -1,0 +1,11 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><title>CrimsonFingerprint Work Panel</title></head>
+<body>
+<h1>Work Panel</h1>
+<p>The toolbar has a page filter, <b>Clear</b>, <b>Set baseline</b>, <b>Clear baseline</b>, <b>Export JSON</b>, <b>Export Markdown</b> and <b>Refresh</b>, plus a status line showing page/host counts and whether probe injection is on.</p>
+<p><b>Page reports</b>: one row per page URL. Selecting a row shows Summary, Integrity checks, Changes, Baseline diff, Environment and Raw report tabs. The Changes tab lists cookies/storage keys written, DOM elements added and outbound requests (query values redacted by default).</p>
+<p><b>Technologies</b>: passive vendor detections per host (FingerprintJS, DataDome, Akamai, etc.) with category, techniques, evidence and source URLs.</p>
+<p><b>Techniques</b>: fingerprinting technique families per host with passive/runtime sources, counts and evidence.</p>
+<p><b>Diagnostics</b>: why a page was injected or skipped (charset, size, CSP relaxation), report receipt/rejection, and catalog load warnings.</p>
+<p>Reports, host technologies, history and baselines persist per ZAP session under <code>&lt;zap home&gt;/crimsonfingerprint/</code>.</p>
+</body></html>
