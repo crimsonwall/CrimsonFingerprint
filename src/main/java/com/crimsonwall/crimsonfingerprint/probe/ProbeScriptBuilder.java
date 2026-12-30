@@ -314,6 +314,70 @@ public final class ProbeScriptBuilder {
         return changed;
     }
 
+    /** Matches an enforcing Content-Security-Policy meta tag. The match stops at the tag end. */
+    private static final java.util.regex.Pattern META_CSP_TAG =
+            java.util.regex.Pattern.compile(
+                    "(?is)<meta\\b[^>]*http-equiv\\s*=\\s*[\"']?content-security-policy[\"']?[^>]*>");
+
+    /** Matches the quoted content attribute inside a meta tag. */
+    private static final java.util.regex.Pattern META_CONTENT_ATTR =
+            java.util.regex.Pattern.compile("(?is)(content\\s*=\\s*)([\"'])(.*?)\\2");
+
+    /**
+     * Adjusts a CSP policy set in an HTML meta tag, to match the header behaviour.
+     *
+     * <p>RELAX keeps only the directives that do not block the probe. STRIP removes the meta
+     * policy. LEAVE changes nothing. The method edits the content of a meta CSP tag only. It never
+     * touches another tag. A meta CSP can block the probe report, so the header change alone is not
+     * enough.
+     *
+     * @param html the response body
+     * @param mode the configured CSP mode
+     * @return the body, with any meta CSP policy adjusted
+     */
+    public static String relaxMetaCsp(String html, CspMode mode) {
+        if (html == null || mode == null || mode == CspMode.LEAVE) {
+            return html;
+        }
+        java.util.regex.Matcher tag = META_CSP_TAG.matcher(html);
+        StringBuilder out = new StringBuilder();
+        int last = 0;
+        boolean changed = false;
+        while (tag.find()) {
+            out.append(html, last, tag.start());
+            out.append(rewriteMetaCspTag(tag.group(), mode));
+            last = tag.end();
+            changed = true;
+        }
+        if (!changed) {
+            return html;
+        }
+        out.append(html, last, html.length());
+        return out.toString();
+    }
+
+    /** Rewrites one meta CSP tag. STRIP or an empty result removes the tag. */
+    private static String rewriteMetaCspTag(String metaTag, CspMode mode) {
+        if (mode == CspMode.STRIP) {
+            return "";
+        }
+        java.util.regex.Matcher content = META_CONTENT_ATTR.matcher(metaTag);
+        if (!content.find()) {
+            return metaTag;
+        }
+        String kept = unrelatedDirectives(List.of(content.group(3)));
+        if (kept.isEmpty()) {
+            // Nothing is left to enforce. Remove the whole tag.
+            return "";
+        }
+        return metaTag.substring(0, content.start())
+                + content.group(1)
+                + content.group(2)
+                + kept
+                + content.group(2)
+                + metaTag.substring(content.end());
+    }
+
     private static String unrelatedDirectives(List<String> policies) {
         Set<String> kept = new LinkedHashSet<>();
         for (String value : policies) {

@@ -198,6 +198,8 @@ public final class ProbeProxyListener implements ProxyListener {
         if (modified == null || modified.equals(html)) {
             return;
         }
+        // Adjust a CSP set in a meta tag too. A meta policy can block the probe report.
+        modified = ProbeScriptBuilder.relaxMetaCsp(modified, config.getCspMode());
         boolean cspChanged = ProbeScriptBuilder.applyCsp(header, config.getCspMode());
         msg.setResponseBody(modified);
         header.setContentLength(msg.getResponseBody().length());
