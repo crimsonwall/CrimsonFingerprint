@@ -2,7 +2,7 @@
 
 **Browser fingerprinting and anti-detect integrity testing for ZAP.**
 
-![CrimsonFingerprint](https://img.shields.io/badge/version-0.4.0--beta-red)
+![CrimsonFingerprint](https://img.shields.io/badge/version-0.4.1--beta-red)
 ![ZAP](https://img.shields.io/badge/ZAP-2.17.0%2B-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 
@@ -121,8 +121,8 @@ No Selenium dependency is required: any browser proxied through ZAP (manual brow
 
 ### Manual installation
 
-1. Download `crimsonfingerprint-beta-0.4.0.zap` from the releases / build output.
-2. In ZAP: **Manage Add-ons → Install → select the `.zap` file**.
+1. Download the `.zap` from the [releases page](https://github.com/crimsonwall/CrimsonFingerprint/releases) (or build it below).
+2. In ZAP, load it via **File > Load Add-on File...** (or **Tools > Manage Add-ons**, then **Load Add-on from File**).
 
 ### Building from source
 
@@ -130,7 +130,7 @@ Requirements: Java 17+, Gradle 8.13+ (wrapper included).
 
 ```bash
 ./gradlew build
-# add-on: build/zapAddOn/bin/crimsonfingerprint-beta-0.4.0.zap
+# add-on: build/zapAddOn/bin/crimsonfingerprint-beta-0.4.1.zap
 ```
 
 If your environment has a broken global `org.gradle.java.home`, pass `-Dorg.gradle.java.home=/path/to/jdk17`.
