@@ -5,6 +5,23 @@ All notable changes to CrimsonFingerprint will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- A page with many unclosed tags can no longer stall the passive scan. One slow pattern is also stopped.
+- A page cannot grow the store without limit. Unknown technique ids are dropped, reports per token are limited, and pages, hosts and stored size have limits.
+- Reports over 64 KiB are no longer lost.
+- The probe is injected only into documents, not into HTML that scripts fetch.
+- Runtime alerts show that the page reported them and have Low confidence.
+- Page data is not rendered as HTML in tables, tooltips or the Markdown report. CSV cells cannot be formulas.
+- Common words and file names are no longer reported as vendors.
+- Page activity during the integrity checks is recorded. The probe frame is not listed as a page change.
+- Session state is saved on a session change and during steady traffic. "Persist session" keeps open probes.
+- Readers get copies of store records. The add-on can be unloaded.
+- Counts are not doubled by follow-up reports. A new page load replaces old checks.
+- RELAX keeps framing and sandbox rules of the Content Security Policy.
+
 ## [0.4.0-beta] - 2026-12-30
 
 ### Added

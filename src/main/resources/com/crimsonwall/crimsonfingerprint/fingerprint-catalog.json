@@ -345,9 +345,7 @@
         "fingerprintjs",
         "fingerprint\\.com",
         "\\bFingerprintJS\\b",
-        "__fpjs",
-        "\\bvisitorId\\b",
-        "\\bgetVisitorId\\b"
+        "__fpjs"
       ],
       "cookiePatterns": [
         "^_iid$",
@@ -635,7 +633,7 @@
       ],
       "headerPatterns": [
         "^x-iinfo$",
-        "^x-cdn$"
+        "^x-cdn: .*(imperva|incapsula)"
       ],
       "techniques": [
         "canvas",
@@ -810,13 +808,10 @@
       "category": "FRAUD_DETECTION",
       "patterns": [
         "castle\\.io",
-        "castle_",
-        "__cuid",
-        "\\bCastle\\b"
+        "__cuid(?![A-Za-z0-9])"
       ],
       "cookiePatterns": [
-        "^__cuid$",
-        "^castle"
+        "^__cuid$"
       ],
       "headerPatterns": [],
       "techniques": [
@@ -856,8 +851,8 @@
       "category": "FRAUD_DETECTION",
       "patterns": [
         "iovation",
-        "io_bb",
-        "iovation\\.com"
+        "iovation\\.com",
+        "(?<![A-Za-z])io_bb(?![A-Za-z])"
       ],
       "cookiePatterns": [
         "^io_bb$",
@@ -998,8 +993,7 @@
         "\\bLiveRamp\\b"
       ],
       "cookiePatterns": [
-        "^_rlcdn",
-        "^rl_"
+        "^_rlcdn"
       ],
       "headerPatterns": [],
       "techniques": [
@@ -1071,7 +1065,7 @@
       ],
       "cookiePatterns": [
         "^_cc_id$",
-        "^cc_"
+        "^_cc_(aud|cc|dc)$"
       ],
       "headerPatterns": [],
       "techniques": [
@@ -1219,7 +1213,7 @@
       "patterns": [
         "deviceatlas",
         "DeviceAtlas",
-        "da\\.js"
+        "(?<![A-Za-z0-9_-])da\\.js"
       ],
       "cookiePatterns": [],
       "headerPatterns": [],

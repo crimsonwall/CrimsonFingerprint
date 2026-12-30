@@ -70,6 +70,11 @@ public final class ChangesPanel extends JPanel {
                 new DefaultTableCellRenderer() {
                     private static final long serialVersionUID = 1L;
 
+                    {
+                        // Page data must not render as HTML.
+                        putClientProperty("html.disable", Boolean.TRUE);
+                    }
+
                     @Override
                     public java.awt.Component getTableCellRendererComponent(
                             JTable t,
@@ -81,7 +86,7 @@ public final class ChangesPanel extends JPanel {
                         super.getTableCellRendererComponent(
                                 t, value, isSelected, hasFocus, row, column);
                         String s = value == null ? "" : String.valueOf(value);
-                        setToolTipText(s.length() > 32 ? s : null);
+                        setToolTipText(s.length() > 32 ? PlainText.tooltip(s) : null);
                         return this;
                     }
                 });

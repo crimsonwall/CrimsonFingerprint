@@ -199,6 +199,11 @@ public final class CrimsonFingerprintPanel extends AbstractPanel {
                 new DefaultTableCellRenderer() {
                     private static final long serialVersionUID = 1L;
 
+                    {
+                        // Page data must not render as HTML.
+                        putClientProperty("html.disable", Boolean.TRUE);
+                    }
+
                     @Override
                     public Component getTableCellRendererComponent(
                             JTable table,
@@ -221,7 +226,7 @@ public final class CrimsonFingerprintPanel extends AbstractPanel {
                             setFont(table.getFont());
                         }
                         String s = value == null ? "" : String.valueOf(value);
-                        setToolTipText(s.length() > 32 ? s : null);
+                        setToolTipText(s.length() > 32 ? PlainText.tooltip(s) : null);
                         return this;
                     }
                 });
@@ -284,6 +289,11 @@ public final class CrimsonFingerprintPanel extends AbstractPanel {
                 new DefaultTableCellRenderer() {
                     private static final long serialVersionUID = 1L;
 
+                    {
+                        // Page data must not render as HTML.
+                        putClientProperty("html.disable", Boolean.TRUE);
+                    }
+
                     @Override
                     public Component getTableCellRendererComponent(
                             JTable t,
@@ -295,7 +305,7 @@ public final class CrimsonFingerprintPanel extends AbstractPanel {
                         super.getTableCellRendererComponent(
                                 t, value, isSelected, hasFocus, row, column);
                         String s = value == null ? "" : String.valueOf(value);
-                        setToolTipText(s.length() > 32 ? s : null);
+                        setToolTipText(s.length() > 32 ? PlainText.tooltip(s) : null);
                         return this;
                     }
                 });

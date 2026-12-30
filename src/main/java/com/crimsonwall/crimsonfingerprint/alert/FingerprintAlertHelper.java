@@ -323,7 +323,8 @@ public final class FingerprintAlertHelper {
                         : "https://github.com/crimsonwall/crimsonfingerprint";
         Severity severity = effective != null ? effective.getSeverity() : finding.getSeverity();
         try {
-            Alert alert = new Alert(PLUGIN_ID, riskFor(severity), Alert.CONFIDENCE_MEDIUM, name);
+            // The tested page sends this data and can forge it, so the confidence is low.
+            Alert alert = new Alert(PLUGIN_ID, riskFor(severity), Alert.CONFIDENCE_LOW, name);
             alert.setAlertRef(REF_CHECK_PREFIX + sanitizeRef(finding.getId()));
             alert.setDescription(
                     description
@@ -335,6 +336,7 @@ public final class FingerprintAlertHelper {
             alert.setUri(pageUrl == null ? "" : pageUrl);
             alert.setEvidence(truncate(finding.getEvidence().isEmpty() ? finding.getDetail() : finding.getEvidence(), MAX_EVIDENCE));
             alert.setOtherInfo(
+                    "Reported by the page under test. Confirm it by hand.\n" +
                     "Check: "
                             + finding.getId()
                             + "\nCategory: "
@@ -397,7 +399,7 @@ public final class FingerprintAlertHelper {
                     new Alert(
                             PLUGIN_ID,
                             Alert.RISK_LOW,
-                            Alert.CONFIDENCE_HIGH,
+                            Alert.CONFIDENCE_LOW,
                             msg("crimsonfingerprint.alert.runtime.name"));
             alert.setAlertRef(REF_RUNTIME_TECHNIQUES);
             alert.setDescription(msg("crimsonfingerprint.alert.runtime.desc", String.join(", ", names)));
@@ -405,7 +407,7 @@ public final class FingerprintAlertHelper {
             alert.setReference("https://github.com/crimsonwall/crimsonfingerprint");
             alert.setUri(pageUrl == null ? "" : pageUrl);
             alert.setEvidence(truncate(String.join(", ", names), MAX_EVIDENCE));
-            alert.setOtherInfo("Page: " + pageUrl + "\nTechniques: " + String.join(", ", names));
+            alert.setOtherInfo("Reported by the page under test.\nPage: " + pageUrl + "\nTechniques: " + String.join(", ", names));
             if (historyId > 0) {
                 alert.setSourceHistoryId(historyId);
             }

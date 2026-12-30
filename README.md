@@ -113,7 +113,7 @@ For each page report, CrimsonFingerprint records:
                         └──► FingerprintAlertHelper (deduplicated ZAP alerts)
 ```
 
-No Selenium dependency is required: any browser proxied through ZAP (manual browsing, AJAX Spider, Client Spider) receives the probe automatically. A token ties each injected page request to its report so arbitrary third parties cannot inject reports.
+No Selenium dependency is required: any browser proxied through ZAP (manual browsing, AJAX Spider, Client Spider) receives the probe automatically. A token ties each injected page request to its report. Other sites cannot send reports. The page under test can read its token and forge its own data, so runtime alerts have Low confidence. ZAP accepts three reports for each token.
 
 ---
 
@@ -164,7 +164,7 @@ If your environment has a broken global `org.gradle.java.home`, pass `-Dorg.grad
 | User catalog override file | empty | JSON file merged over the bundled catalog (same schema). |
 | Inject probe into HTML responses | on | Master switch for runtime probing. |
 | Probe scope | IN_SCOPE | `IN_SCOPE` (targets in a ZAP context/scope) or `ALL` (every HTML response). |
-| CSP handling | RELAX | `RELAX` removes enforcing CSP headers on injected HTML (keeps report-only); `STRIP` removes all CSP; `LEAVE` leaves CSP untouched (probe may be blocked by strict CSP). |
+| CSP handling | RELAX | `RELAX` removes the enforcing CSP directives that can block the probe (keeps `frame-ancestors`, `sandbox`, `form-action`, `base-uri` and report-only); `STRIP` removes all CSP; `LEAVE` leaves CSP untouched (probe may be blocked by strict CSP). |
 | Report delay after load | 2000 ms | Wait after `load` before collecting/sending. |
 | Follow-up report delay | 8000 ms | Second report from load to catch late calls (0 disables; must be greater than settle delay). |
 | Capture outbound requests | on | URLs, sizes, field names/terms; no bodies stored. |
@@ -222,7 +222,7 @@ A user override file uses the same schema; entries with an existing `id` replace
 ## Safety, privacy and limitations
 
 - **History is not modified.** Probe injection happens in a proxy listener after history/passive scan; synthetic probe/report requests are intercepted by an override listener and are never forwarded or logged in ZAP history.
-- **CSP is relaxed on injected HTML** in the default `RELAX` mode (enforcing CSP headers are removed, report-only kept) because strict nonce/hash policies would block the probe. Use `LEAVE` to avoid changing CSP (some pages will not run the probe). Exclude sensitive URLs if needed.
+- **CSP is relaxed on injected HTML** in the default `RELAX` mode (directives that can block the probe are removed; a `<meta>` policy is not changed) because strict nonce/hash policies would block the probe. Use `LEAVE` to avoid changing CSP (some pages will not run the probe). Exclude sensitive URLs if needed.
 - **Reports stay inside ZAP** (memory + per-session JSON under `<zap home>/crimsonfingerprint/`). The probe does not send data anywhere else.
 - **Minimal data capture:** cookie/storage names and lengths, DOM tag/attribute summaries, request URLs/sizes/field names/terms; no cookie/storage values and no request bodies. DOM attributes are truncated; query values in stored request URLs are redacted by default; strings/arrays/counts are bounded and the probe token is stripped before storage. You can disable artifact/network capture in Options.
 - **Heuristic, not proof.** Integrity checks are signals, not verdicts: privacy extensions, corporate proxies and headful/headless quirks can trigger some flags; a sophisticated adversary controls their own browser and can remove client-side flags. Use flags as evidence with context.

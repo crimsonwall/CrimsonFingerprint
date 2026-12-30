@@ -160,8 +160,8 @@ public final class ReportExporter {
     }
 
     private static void appendPage(StringBuilder sb, FingerprintReport page, FingerprintCatalog catalog) {
-        sb.append("### ").append(page.getPageUrl()).append("\n\n");
-        sb.append("- Host: ").append(page.getHost()).append('\n');
+        sb.append("### ").append(md(page.getPageUrl())).append("\n\n");
+        sb.append("- Host: ").append(md(page.getHost())).append('\n');
         sb.append("- First seen: ").append(fmt(page.getFirstSeen())).append('\n');
         sb.append("- Last seen: ").append(fmt(page.getLastSeen())).append('\n');
         sb.append("- Reports merged: ").append(page.getReportCount()).append('\n');
@@ -206,7 +206,7 @@ public final class ReportExporter {
                 }
                 String id = t.optString("id", "");
                 String name = catalog == null ? id : catalog.technique(id).map(x -> x.getName()).orElse(id);
-                sb.append("- ").append(name).append(" (`").append(id).append("`), calls: ").append(t.optInt("count", 1));
+                sb.append("- ").append(md(name)).append(" (").append(code(id)).append("), calls: ").append(t.optInt("count", 1));
                 JSONArray sources = t.optJSONArray("sources");
                 if (sources != null && sources.length() > 0) {
                     sb.append(", sources: ").append(code(sources.optString(0, "")));
@@ -235,11 +235,11 @@ public final class ReportExporter {
         sb.append("\n**Changes observed on the page**\n\n");
         JSONArray cookiesSet = artifacts.optJSONArray("cookiesSet");
         sb.append("- Cookies set by script: ")
-                .append(cookiesSet == null || cookiesSet.length() == 0 ? "none" : joinStrings(cookiesSet))
+                .append(cookiesSet == null || cookiesSet.length() == 0 ? "none" : md(joinStrings(cookiesSet)))
                 .append('\n');
         JSONArray storageSet = artifacts.optJSONArray("storageSet");
         sb.append("- Storage keys written: ")
-                .append(storageSet == null || storageSet.length() == 0 ? "none" : joinStrings(storageSet))
+                .append(storageSet == null || storageSet.length() == 0 ? "none" : md(joinStrings(storageSet)))
                 .append('\n');
         JSONArray dom = artifacts.optJSONArray("dom");
         if (dom != null && dom.length() > 0) {
@@ -249,7 +249,7 @@ public final class ReportExporter {
             for (int i = 0; i < dom.length() && i < 8; i++) {
                 JSONObject d = dom.optJSONObject(i);
                 if (d != null) {
-                    sb.append("  - `").append(d.optString("tag", "")).append("`")
+                    sb.append("  - ").append(code(d.optString("tag", "")))
                             .append(d.optBoolean("hidden", false) ? " (hidden)" : "")
                             .append(" ").append(code(truncate(d.optString("info", ""), 140)))
                             .append('\n');
@@ -301,7 +301,7 @@ public final class ReportExporter {
             for (int i = 0; i < changed.length(); i++) {
                 JSONObject c = changed.optJSONObject(i);
                 if (c != null) {
-                    sb.append("  - ").append(c.optString("id", "")).append('\n');
+                    sb.append("  - ").append(md(c.optString("id", ""))).append('\n');
                 }
             }
         }
@@ -320,7 +320,7 @@ public final class ReportExporter {
                 JSONObject ch = env.optJSONObject(k);
                 if (ch != null) {
                     sb.append("  - ")
-                            .append(k)
+                            .append(md(k))
                             .append(": ")
                             .append(cell(String.valueOf(ch.opt("baseline"))))
                             .append(" -> ")
@@ -337,7 +337,7 @@ public final class ReportExporter {
             for (int i = 0; i < arr.length() && i < 30; i++) {
                 Object v = arr.opt(i);
                 if (v instanceof JSONObject) {
-                    sb.append("  - ").append(((JSONObject) v).optString("id", v.toString())).append('\n');
+                    sb.append("  - ").append(md(((JSONObject) v).optString("id", v.toString()))).append('\n');
                 } else {
                     sb.append("  - ").append(cell(String.valueOf(v))).append('\n');
                 }
@@ -363,14 +363,34 @@ public final class ReportExporter {
         if (value == null) {
             return "";
         }
-        return value.replace("|", "\\|").replace("\r", " ").replace("\n", " ").trim();
+        return md(value).trim();
+    }
+
+    /** Escapes text from traffic, so that a viewer shows it and does not run or load it. */
+    private static String md(String value) {
+        if (value == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '&' -> sb.append("&amp;");
+                case '<' -> sb.append("&lt;");
+                case '>' -> sb.append("&gt;");
+                case '\\', '[', ']', '(', ')', '!', '`', '|' -> sb.append('\\').append(c);
+                case '\r', '\n' -> sb.append(' ');
+                default -> sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     private static String code(String value) {
         if (value == null) {
             return "` `";
         }
-        String v = value.replace("`", "'");
+        String v = value.replace("`", "'").replace("\r", " ").replace("\n", " ");
         return "`" + v + "`";
     }
 
@@ -419,6 +439,10 @@ public final class ReportExporter {
             return "";
         }
         String v = value.replace("\r", " ").replace("\n", " ");
+        // A spreadsheet runs a cell that starts with one of these characters.
+        if (!v.isEmpty() && "=+-@\t".indexOf(v.charAt(0)) >= 0) {
+            v = "'" + v;
+        }
         if (v.contains(",") || v.contains("\"") || v.contains("\n")) {
             return "\"" + v.replace("\"", "\"\"") + "\"";
         }

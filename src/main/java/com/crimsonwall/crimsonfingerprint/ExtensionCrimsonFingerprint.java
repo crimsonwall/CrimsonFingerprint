@@ -138,6 +138,12 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
                 new SessionChangedListener() {
                     @Override
                     public void sessionChanged(Session session) {
+                        long id = session == null ? -1L : session.getSessionId();
+                        // "Persist session" reports a change although the session is the same.
+                        if (id == currentSessionId && id >= 0) {
+                            saveSessionStateNow(id);
+                            return;
+                        }
                         loadingState = true;
                         try {
                             tokenStore.clear();
@@ -150,16 +156,14 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
                         if (p != null) {
                             p.sessionReset();
                         }
-                        long id = session == null ? -1L : session.getSessionId();
                         currentSessionId = id;
                         loadSessionState(id);
                     }
 
                     @Override
                     public void sessionAboutToChange(Session session) {
-                        if (session != null) {
-                            saveSessionStateNow(session.getSessionId());
-                        }
+                        // ZAP passes null here, so use the stored session id.
+                        saveSessionStateNow(currentSessionId);
                     }
 
                     @Override
@@ -443,13 +447,17 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
             return;
         }
         synchronized (stateLock) {
+            // Do not restart a waiting timer. Steady traffic would delay the save for ever.
             if (pendingSaveTask != null) {
-                pendingSaveTask.cancel();
+                return;
             }
             pendingSaveTask =
                     new TimerTask() {
                         @Override
                         public void run() {
+                            synchronized (stateLock) {
+                                pendingSaveTask = null;
+                            }
                             saveSessionStateNow(currentSessionId);
                         }
                     };
@@ -477,6 +485,11 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
         super.postInit();
         // Re-apply the catalog override path after ZAP has loaded options from -config/config.xml.
         reloadCatalog();
+    }
+
+    @Override
+    public boolean canUnload() {
+        return true;
     }
 
     @Override
