@@ -28,7 +28,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.parosproxy.paros.network.HttpHeader;
 import org.parosproxy.paros.network.HttpHeaderField;
 
@@ -42,10 +41,6 @@ public final class PassiveAnalyzer {
 
     /** Soft budget for scanning one body; keeps passive scanning responsive on huge bundles. */
     private static final long SCAN_BUDGET_NANOS = 150_000_000L;
-
-    private static final Pattern HTML_PART =
-            Pattern.compile(
-                    "(?is)<script\\b[^>]*>.*?</script>|<style\\b[^>]*>.*?</style>|<[^>]*>|[^<]+");
 
     /** High-entropy Client Hints worth a finding when a site explicitly requests them. */
     public static final List<String> HIGH_ENTROPY_HINTS =
@@ -135,72 +130,124 @@ public final class PassiveAnalyzer {
 
     private static void analyzeBody(
             FingerprintCatalog catalog, String body, PassiveScanResult result) {
+        // Start the clock first, so that all work counts against the budget.
+        long deadline = System.nanoTime() + SCAN_BUDGET_NANOS;
         String scanBody = maskVisibleHtmlText(body);
         String lower = scanBody.toLowerCase(Locale.ROOT);
-        long deadline = System.nanoTime() + SCAN_BUDGET_NANOS;
+        // One pattern can be slow. This view stops it inside the matcher.
+        CharSequence bounded = new DeadlineText(scanBody, deadline);
         Map<String, VendorHit> vendorHits = new LinkedHashMap<>();
-        for (VendorDef vendor : catalog.getVendors()) {
-            if (System.nanoTime() > deadline) {
-                break;
-            }
-            for (CompiledPattern cp : vendor.getCompiledPatterns()) {
-                if (!cp.mayMatch(lower)) {
-                    continue;
-                }
-                Matcher m = cp.getPattern().matcher(scanBody);
-                if (m.find()) {
-                    VendorHit hit = vendorHits.get(vendor.getId());
-                    if (hit == null) {
-                        hit = new VendorHit(vendor);
-                        vendorHits.put(vendor.getId(), hit);
-                    }
-                    if (hit.kinds.size() < 6) {
-                        hit.kinds.add("page/script content");
-                    }
-                    if (hit.evidence.size() < 3) {
-                        hit.evidence.add(snippet(scanBody, m.start(), m.end()));
-                    }
+        try {
+            for (VendorDef vendor : catalog.getVendors()) {
+                if (System.nanoTime() > deadline) {
                     break;
                 }
+                for (CompiledPattern cp : vendor.getCompiledPatterns()) {
+                    if (!cp.mayMatch(lower)) {
+                        continue;
+                    }
+                    Matcher m = cp.getPattern().matcher(bounded);
+                    if (m.find()) {
+                        VendorHit hit = vendorHits.get(vendor.getId());
+                        if (hit == null) {
+                            hit = new VendorHit(vendor);
+                            vendorHits.put(vendor.getId(), hit);
+                        }
+                        if (hit.kinds.size() < 6) {
+                            hit.kinds.add("page/script content");
+                        }
+                        if (hit.evidence.size() < 3) {
+                            hit.evidence.add(snippet(scanBody, m.start(), m.end()));
+                        }
+                        break;
+                    }
+                }
             }
+        } catch (BudgetExceededException e) {
+            // Keep the hits that were found in time.
         }
         result.vendors.addAll(vendorHits.values());
 
         Map<String, TechniqueHit> techHits = new LinkedHashMap<>();
-        outer:
-        for (TechniqueDef technique : catalog.getTechniques()) {
-            if (System.nanoTime() > deadline) {
-                break;
-            }
-            for (CompiledPattern cp : technique.getCompiledPatterns()) {
-                if (!cp.mayMatch(lower)) {
-                    continue;
+        try {
+            for (TechniqueDef technique : catalog.getTechniques()) {
+                if (System.nanoTime() > deadline) {
+                    break;
                 }
-                Matcher m = cp.getPattern().matcher(scanBody);
-                while (m.find()) {
-                    TechniqueHit hit = techHits.get(technique.getId());
-                    if (hit == null) {
-                        hit = new TechniqueHit(technique);
-                        hit.evidence = snippet(scanBody, m.start(), m.end());
-                        techHits.put(technique.getId(), hit);
+                for (CompiledPattern cp : technique.getCompiledPatterns()) {
+                    if (!cp.mayMatch(lower)) {
+                        continue;
                     }
-                    hit.matchCount++;
-                    if (hit.matchCount > 10000) {
-                        break;
-                    }
-                    if ((hit.matchCount & 63) == 0 && System.nanoTime() > deadline) {
-                        break outer;
+                    Matcher m = cp.getPattern().matcher(bounded);
+                    while (m.find()) {
+                        TechniqueHit hit = techHits.get(technique.getId());
+                        if (hit == null) {
+                            hit = new TechniqueHit(technique);
+                            hit.evidence = snippet(scanBody, m.start(), m.end());
+                            techHits.put(technique.getId(), hit);
+                        }
+                        hit.matchCount++;
+                        if (hit.matchCount > 10000) {
+                            break;
+                        }
                     }
                 }
             }
+        } catch (BudgetExceededException e) {
+            // Keep the hits that were found in time.
         }
         result.techniques.addAll(techHits.values());
+    }
+
+    /** Signals that the time budget for one body is used up. */
+    private static final class BudgetExceededException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        BudgetExceededException() {
+            super(null, null, false, false);
+        }
+    }
+
+    /** A text view that stops a matcher when the time budget ends. */
+    private static final class DeadlineText implements CharSequence {
+        private final String text;
+        private final long deadline;
+        private int reads;
+
+        DeadlineText(String text, long deadline) {
+            this.text = text;
+            this.deadline = deadline;
+        }
+
+        @Override
+        public char charAt(int index) {
+            if ((++reads & 0x3FF) == 0 && System.nanoTime() > deadline) {
+                throw new BudgetExceededException();
+            }
+            return text.charAt(index);
+        }
+
+        @Override
+        public int length() {
+            return text.length();
+        }
+
+        @Override
+        public CharSequence subSequence(int start, int end) {
+            return text.substring(start, end);
+        }
+
+        @Override
+        public String toString() {
+            return text;
+        }
     }
 
     /**
      * Masks visible HTML text nodes while keeping tags, attributes and script/style content, so
      * vendor names mentioned in prose/comments (eg. a privacy article about DataDome) do not produce
      * false positives. The output has the same length as the input so evidence offsets stay valid.
+     * It reads each character a fixed number of times, so a hostile page cannot stall it.
      */
     static String maskVisibleHtmlText(String body) {
         if (body == null || body.isEmpty()) {
@@ -213,20 +260,56 @@ public final class PassiveAnalyzer {
                 && !lower.contains("<head")) {
             return body;
         }
-        Matcher m = HTML_PART.matcher(body);
-        StringBuilder sb = new StringBuilder(body.length());
-        while (m.find()) {
-            String part = m.group();
-            if (part.startsWith("<")) {
-                sb.append(part);
-            } else {
-                for (int i = 0; i < part.length(); i++) {
-                    char c = part.charAt(i);
-                    sb.append(Character.isWhitespace(c) ? c : ' ');
+        char[] out = body.toCharArray();
+        int n = out.length;
+        // Remember a failed search, so that it does not run again.
+        boolean noTagEnd = false;
+        boolean noScriptClose = false;
+        boolean noStyleClose = false;
+        int i = 0;
+        while (i < n) {
+            if (out[i] != '<') {
+                if (!Character.isWhitespace(out[i])) {
+                    out[i] = ' ';
                 }
+                i++;
+                continue;
+            }
+            int gt = noTagEnd ? -1 : body.indexOf('>', i);
+            if (gt < 0) {
+                noTagEnd = true;
+                i++;
+                continue;
+            }
+            int end = gt + 1;
+            if (!noScriptClose && opensElement(body, i, "script")) {
+                int close = indexOfIgnoreCase(body, "</script>", gt + 1);
+                noScriptClose = close < 0;
+                end = close < 0 ? end : close + "</script>".length();
+            } else if (!noStyleClose && opensElement(body, i, "style")) {
+                int close = indexOfIgnoreCase(body, "</style>", gt + 1);
+                noStyleClose = close < 0;
+                end = close < 0 ? end : close + "</style>".length();
+            }
+            i = end;
+        }
+        return new String(out);
+    }
+
+    private static boolean opensElement(String body, int lt, String name) {
+        int after = lt + 1 + name.length();
+        return body.regionMatches(true, lt + 1, name, 0, name.length())
+                && after < body.length()
+                && !Character.isLetterOrDigit(body.charAt(after));
+    }
+
+    private static int indexOfIgnoreCase(String text, String needle, int from) {
+        for (int i = text.indexOf('<', from); i >= 0; i = text.indexOf('<', i + 1)) {
+            if (text.regionMatches(true, i, needle, 0, needle.length())) {
+                return i;
             }
         }
-        return sb.toString();
+        return -1;
     }
 
     private static void scanHeaders(
