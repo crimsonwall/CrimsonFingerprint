@@ -33,6 +33,8 @@ public final class ProbeTokenStore {
     private static final long TTL_MS = 10 * 60 * 1000L;
     private static final int MAX_PENDING = 2000;
     private static final int TOKEN_BYTES = 16;
+    // The probe sends a load report and a follow-up report. One more is a spare.
+    private static final int MAX_REPORTS_PER_TOKEN = 3;
 
     private final SecureRandom random = new SecureRandom();
     private final Map<String, PendingProbe> pending = new LinkedHashMap<>();
@@ -50,6 +52,9 @@ public final class ProbeTokenStore {
         public final String secChUa;
         public final long createdAt;
         public volatile boolean reported;
+        private int reportCount;
+        // Last reported call count by technique id. Guarded by this object.
+        final Map<String, Long> lastCounts = new LinkedHashMap<>();
 
         PendingProbe(
                 String token,
@@ -123,6 +128,11 @@ public final class ProbeTokenStore {
         } catch (RuntimeException e) {
             return "";
         }
+    }
+
+    /** Counts one report. Returns false when the token has sent too many reports. */
+    public synchronized boolean acceptReport(PendingProbe probe) {
+        return probe != null && ++probe.reportCount <= MAX_REPORTS_PER_TOKEN;
     }
 
     /** Marks a probe as having submitted at least one report. */

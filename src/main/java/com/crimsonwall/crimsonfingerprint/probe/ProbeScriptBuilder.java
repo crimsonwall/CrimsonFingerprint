@@ -22,7 +22,9 @@ import com.crimsonwall.crimsonfingerprint.config.FingerprintConfig.CspMode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import org.parosproxy.paros.network.HttpHeader;
 
@@ -52,6 +54,11 @@ public final class ProbeScriptBuilder {
                     "WebKit-CSP");
 
     private static final String REPORT_ONLY_CSP = "Content-Security-Policy-Report-Only";
+
+    // These directives do not control the probe script or its report.
+    private static final Set<String> KEPT_DIRECTIVES =
+            Set.of("frame-ancestors", "sandbox", "form-action", "base-uri", "object-src",
+                    "frame-src", "upgrade-insecure-requests", "block-all-mixed-content");
 
     private static volatile String template;
 
@@ -289,8 +296,14 @@ public final class ProbeScriptBuilder {
         }
         boolean changed = false;
         for (String name : ENFORCING_CSP_HEADERS) {
-            if (!header.getHeaderValues(name).isEmpty()) {
+            List<String> values = header.getHeaderValues(name);
+            if (!values.isEmpty()) {
+                // RELAX keeps the directives that do not stop the probe.
+                String kept = mode == CspMode.RELAX ? unrelatedDirectives(values) : "";
                 header.setHeader(name, null);
+                if (!kept.isEmpty()) {
+                    header.addHeader(name, kept);
+                }
                 changed = true;
             }
         }
@@ -299,6 +312,20 @@ public final class ProbeScriptBuilder {
             changed = true;
         }
         return changed;
+    }
+
+    private static String unrelatedDirectives(List<String> policies) {
+        Set<String> kept = new LinkedHashSet<>();
+        for (String value : policies) {
+            for (String directive : value.split("[;,]")) {
+                String trimmed = directive.trim();
+                String name = trimmed.split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+                if (KEPT_DIRECTIVES.contains(name)) {
+                    kept.add(trimmed);
+                }
+            }
+        }
+        return String.join("; ", kept);
     }
 
     private static String jsEscape(String value) {

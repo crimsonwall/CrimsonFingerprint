@@ -60,9 +60,17 @@ public final class ReportOverrideListener implements OverrideMessageProxyListene
                 return false;
             }
             FingerprintConfig config = extension.getConfig();
-            if (config == null || !config.isProbeEnabled()) {
-                // Leave reserved-looking target paths alone when probing is disabled.
+            if (config == null) {
                 return false;
+            }
+            if (!config.isProbeEnabled()) {
+                // A report from an open page must not reach the target. Other paths pass.
+                String known = queryParam(msg.getRequestHeader().getURI().getQuery(), "t");
+                if (extension.getTokenStore().get(known) == null) {
+                    return false;
+                }
+                send(msg, 204, "No Content");
+                return true;
             }
             String method = msg.getRequestHeader().getMethod();
             if ("GET".equalsIgnoreCase(method) && path.equals(ProbeScriptBuilder.RESOURCE_PATH)) {
@@ -106,6 +114,11 @@ public final class ReportOverrideListener implements OverrideMessageProxyListene
             if (pending == null) {
                 diag("report-token-invalid", "", "unknown or expired probe token");
                 send(msg, 404, "Unknown or expired probe token");
+                return true;
+            }
+            if (!extension.getTokenStore().acceptReport(pending)) {
+                diag("report-limit", pending.pageUrl, "too many reports for one token");
+                send(msg, 204, "No Content");
                 return true;
             }
             String raw = msg.getRequestBody().toString();

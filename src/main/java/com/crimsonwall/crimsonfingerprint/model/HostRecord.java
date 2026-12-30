@@ -184,6 +184,35 @@ public final class HostRecord {
         return techniques;
     }
 
+    /** Returns a deep copy, so that readers do not need the store lock. */
+    public HostRecord copy() {
+        HostRecord h = new HostRecord(host);
+        h.firstSeen = firstSeen;
+        h.lastSeen = lastSeen;
+        for (VendorRecord v : vendors.values()) {
+            VendorRecord c = new VendorRecord(v.vendorId, v.name, v.category);
+            c.techniques.addAll(v.techniques);
+            c.kinds.addAll(v.kinds);
+            c.evidence.addAll(v.evidence);
+            c.sourceUrls.addAll(v.sourceUrls);
+            c.firstSeen = v.firstSeen;
+            c.lastSeen = v.lastSeen;
+            c.observations = v.observations;
+            h.vendors.put(c.vendorId, c);
+        }
+        for (TechniqueRecord t : techniques.values()) {
+            TechniqueRecord c = new TechniqueRecord(t.techniqueId, t.name);
+            c.sources.addAll(t.sources);
+            c.firstSeen = t.firstSeen;
+            c.lastSeen = t.lastSeen;
+            c.count = t.count;
+            c.evidence = t.evidence;
+            c.sourceUrl = t.sourceUrl;
+            h.techniques.put(c.techniqueId, c);
+        }
+        return h;
+    }
+
     public JSONObject toJson() {
         JSONObject o = new JSONObject();
         o.put("host", host);

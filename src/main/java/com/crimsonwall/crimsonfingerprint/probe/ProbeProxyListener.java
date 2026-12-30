@@ -153,11 +153,8 @@ public final class ProbeProxyListener implements ProxyListener {
             return;
         }
         String dest = msg.getRequestHeader().getHeader("Sec-Fetch-Dest");
-        if (dest != null
-                && (dest.equalsIgnoreCase("iframe")
-                        || dest.equalsIgnoreCase("frame")
-                        || dest.equalsIgnoreCase("embed")
-                        || dest.equalsIgnoreCase("object"))) {
+        // Scripts load HTML fragments with fetch or XHR. Those must not change.
+        if (dest != null && !dest.equalsIgnoreCase("document")) {
             return;
         }
         HttpBody body = msg.getResponseBody();
@@ -174,6 +171,10 @@ public final class ProbeProxyListener implements ProxyListener {
         }
         String html = body.toString();
         if (html == null || html.isEmpty() || html.contains(ProbeScriptBuilder.INJECTION_MARKER)) {
+            return;
+        }
+        // Without Sec-Fetch-Dest, only a full document gets the probe.
+        if (dest == null && !isFullDocument(html)) {
             return;
         }
         if (!isLosslessWrite(body, html)) {
@@ -295,6 +296,11 @@ public final class ProbeProxyListener implements ProxyListener {
         int semi = contentType.indexOf(';');
         String media = (semi < 0 ? contentType : contentType.substring(0, semi)).trim().toLowerCase(Locale.ROOT);
         return "text/html".equals(media) || "application/xhtml+xml".equals(media);
+    }
+
+    private static boolean isFullDocument(String html) {
+        String start = html.substring(0, Math.min(html.length(), 4096)).toLowerCase(Locale.ROOT);
+        return start.contains("<html") || start.contains("<!doctype");
     }
 
     private static boolean isAttachment(HttpHeader header) {

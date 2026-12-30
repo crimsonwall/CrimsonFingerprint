@@ -196,9 +196,41 @@ public final class FingerprintReport {
         appendHistorySnapshot();
     }
 
+    /** Removes all checks. A new page load starts without the old findings. */
+    public void clearChecks() {
+        checks.clear();
+    }
+
+    /** Returns a copy that does not share any list or map with this record. */
+    public FingerprintReport copy() {
+        FingerprintReport r = new FingerprintReport(pageUrl, host, firstSeen);
+        r.lastSeen = lastSeen;
+        r.historyId = historyId;
+        r.reportCount = reportCount;
+        r.probePhase = probePhase;
+        r.elapsedMs = elapsedMs;
+        r.report = report;
+        r.checks.putAll(checks);
+        r.history.addAll(history);
+        r.baseline = baseline;
+        return r;
+    }
+
+    /** A snapshot without the fields that differ in every report. */
+    private static JSONObject stableParts(JSONObject snapshot) {
+        JSONObject copy = new JSONObject();
+        for (String key : snapshot.keySet()) {
+            if (!"timestamp".equals(key) && !"phase".equals(key)) {
+                copy.put(key, snapshot.get(key));
+            }
+        }
+        return copy;
+    }
+
     private void appendHistorySnapshot() {
         JSONObject snap = snapshot();
-        if (!history.isEmpty() && history.get(history.size() - 1).similar(snap)) {
+        if (!history.isEmpty()
+                && stableParts(history.get(history.size() - 1)).similar(stableParts(snap))) {
             return;
         }
         history.add(snap);

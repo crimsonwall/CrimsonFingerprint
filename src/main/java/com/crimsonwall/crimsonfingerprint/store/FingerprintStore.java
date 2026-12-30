@@ -25,6 +25,7 @@ import com.crimsonwall.crimsonfingerprint.model.FingerprintReport;
 import com.crimsonwall.crimsonfingerprint.model.HostRecord;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,9 +43,16 @@ public final class FingerprintStore {
     private static final int MAX_EVIDENCE_PER_VENDOR = 8;
     private static final int MAX_SOURCE_URLS_PER_VENDOR = 25;
     private static final int MAX_TECHNIQUE_COUNT = 1_000_000;
+    private static final int MAX_HOSTS = 2_000;
+    private static final int MAX_PAGES_PER_HOST = 200;
+    private static final int MAX_REPORT_CHARS = 512 * 1024;
+    private static final long MAX_TOTAL_PAGE_CHARS = 64L * 1024 * 1024;
 
     private final Map<String, FingerprintReport> pages = new LinkedHashMap<>();
     private final Map<String, HostRecord> hosts = new LinkedHashMap<>();
+    // Stored size of each page record, and the sum of all sizes.
+    private final Map<String, Long> pageSizes = new HashMap<>();
+    private long totalPageChars;
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private volatile int maxPages = 500;
 
@@ -74,8 +82,10 @@ public final class FingerprintStore {
 
     // --- pages ---------------------------------------------------------------
 
+    /** Returns a copy, so that the caller can read it without the store lock. */
     public synchronized FingerprintReport getPage(String pageUrl) {
-        return pageUrl == null ? null : pages.get(pageUrl);
+        FingerprintReport page = pageUrl == null ? null : pages.get(pageUrl);
+        return page == null ? null : page.copy();
     }
 
     public FingerprintReport putPage(FingerprintReport report) {
@@ -84,7 +94,8 @@ public final class FingerprintStore {
         }
         synchronized (this) {
             pages.put(report.getPageUrl(), report);
-            enforcePageLimitLocked();
+            measureLocked(report);
+            enforcePageLimitLocked(report.getHost());
         }
         notifyChanged();
         return report;
@@ -103,8 +114,31 @@ public final class FingerprintStore {
             int historyId,
             JSONArray techniques,
             FingerprintCatalog catalog) {
+        return applyProbeReport(pageUrl, host, timestamp, probeReport, checks, historyId,
+                techniques, catalog, false);
+    }
+
+    /**
+     * Same as above. A new page load replaces the checks of the earlier load.
+     *
+     * @param newLoad true for the first report of one page load
+     */
+    public FingerprintReport applyProbeReport(
+            String pageUrl,
+            String host,
+            long timestamp,
+            JSONObject probeReport,
+            List<CheckFinding> checks,
+            int historyId,
+            JSONArray techniques,
+            FingerprintCatalog catalog,
+            boolean newLoad) {
         if (pageUrl == null || pageUrl.isEmpty()) {
             return null;
+        }
+        if (probeReport != null && probeReport.toString().length() > MAX_REPORT_CHARS) {
+            // The artifact lists are the large part. Keep the rest.
+            probeReport.remove("artifacts");
         }
         FingerprintReport result;
         synchronized (this) {
@@ -112,9 +146,13 @@ public final class FingerprintStore {
             if (page == null) {
                 page = new FingerprintReport(pageUrl, host == null ? "" : host, timestamp);
             }
+            if (newLoad) {
+                page.clearChecks();
+            }
             page.update(probeReport, checks, historyId, timestamp);
             pages.put(pageUrl, page);
-            enforcePageLimitLocked();
+            measureLocked(page);
+            enforcePageLimitLocked(page.getHost());
             recordRuntimeTechniquesLocked(host, pageUrl, techniques, catalog, timestamp);
             result = page;
         }
@@ -134,6 +172,7 @@ public final class FingerprintStore {
                 return null;
             }
             updater.accept(updated);
+            measureLocked(updated);
         }
         notifyChanged();
         return updated;
@@ -145,7 +184,7 @@ public final class FingerprintStore {
         }
         boolean removed;
         synchronized (this) {
-            removed = pages.remove(pageUrl) != null;
+            removed = dropPageLocked(pageUrl);
         }
         if (removed) {
             notifyChanged();
@@ -153,26 +192,52 @@ public final class FingerprintStore {
         return removed;
     }
 
-    private void enforcePageLimitLocked() {
-        while (pages.size() > maxPages) {
-            String oldestKey = null;
-            long oldest = Long.MAX_VALUE;
-            for (Map.Entry<String, FingerprintReport> e : pages.entrySet()) {
-                long t = e.getValue().getLastSeen();
-                if (t < oldest) {
-                    oldest = t;
-                    oldestKey = e.getKey();
-                }
-            }
-            if (oldestKey == null) {
-                break;
-            }
-            pages.remove(oldestKey);
+    private void measureLocked(FingerprintReport page) {
+        long size = page.toJson().toString().length();
+        Long old = pageSizes.put(page.getPageUrl(), size);
+        totalPageChars += size - (old == null ? 0 : old);
+    }
+
+    private boolean dropPageLocked(String pageUrl) {
+        Long size = pageSizes.remove(pageUrl);
+        if (size != null) {
+            totalPageChars -= size;
+        }
+        return pages.remove(pageUrl) != null;
+    }
+
+    /** Applies the limits for one host, for all pages and for the stored size. */
+    private void enforcePageLimitLocked(String changedHost) {
+        long ofHost = pages.values().stream()
+                .filter(p -> p.getHost().equals(changedHost)).count();
+        while (ofHost > MAX_PAGES_PER_HOST) {
+            dropPageLocked(oldestPageLocked(changedHost));
+            ofHost--;
+        }
+        while (pages.size() > maxPages
+                || (totalPageChars > MAX_TOTAL_PAGE_CHARS && pages.size() > 1)) {
+            dropPageLocked(oldestPageLocked(null));
         }
     }
 
+    private String oldestPageLocked(String host) {
+        String oldestKey = null;
+        long oldest = Long.MAX_VALUE;
+        for (Map.Entry<String, FingerprintReport> e : pages.entrySet()) {
+            long t = e.getValue().getLastSeen();
+            if (t < oldest && (host == null || e.getValue().getHost().equals(host))) {
+                oldest = t;
+                oldestKey = e.getKey();
+            }
+        }
+        return oldestKey;
+    }
+
     public synchronized List<FingerprintReport> allPages() {
-        List<FingerprintReport> list = new ArrayList<>(pages.values());
+        List<FingerprintReport> list = new ArrayList<>(pages.size());
+        for (FingerprintReport page : pages.values()) {
+            list.add(page.copy());
+        }
         list.sort(Comparator.comparingLong(FingerprintReport::getLastSeen).reversed());
         return list;
     }
@@ -184,6 +249,8 @@ public final class FingerprintStore {
     public void clear() {
         synchronized (this) {
             pages.clear();
+            pageSizes.clear();
+            totalPageChars = 0;
             hosts.clear();
         }
         notifyChanged();
@@ -194,6 +261,12 @@ public final class FingerprintStore {
     private HostRecord hostRecordLocked(String host, long timestamp) {
         HostRecord record = hosts.get(host);
         if (record == null) {
+            while (hosts.size() >= MAX_HOSTS) {
+                hosts.values().stream()
+                        .min(Comparator.comparingLong(HostRecord::getLastSeen))
+                        .map(HostRecord::getHost)
+                        .ifPresent(hosts::remove);
+            }
             record = new HostRecord(host);
             hosts.put(host, record);
         }
@@ -307,7 +380,9 @@ public final class FingerprintStore {
                 continue;
             }
             String id = t.optString("id", "");
-            if (id.isEmpty() || id.length() > 80) {
+            // The page controls the id. Accept only ids of the catalog.
+            if (id.isEmpty() || id.length() > 80
+                    || (catalog != null && catalog.technique(id).isEmpty())) {
                 continue;
             }
             String name =
@@ -321,7 +396,7 @@ public final class FingerprintStore {
             }
             tech.firstSeen = tech.firstSeen == 0 ? timestamp : tech.firstSeen;
             tech.lastSeen = Math.max(tech.lastSeen, timestamp);
-            long add = Math.max(1, Math.min(t.optLong("count", 1), MAX_TECHNIQUE_COUNT));
+            long add = Math.max(0, Math.min(t.optLong("count", 1), MAX_TECHNIQUE_COUNT));
             tech.count = clampCount(tech.count + add);
             tech.sources.add("runtime");
             if (pageUrl != null && !pageUrl.isEmpty()) {
@@ -351,7 +426,10 @@ public final class FingerprintStore {
     }
 
     public synchronized List<HostRecord> allHosts() {
-        List<HostRecord> list = new ArrayList<>(hosts.values());
+        List<HostRecord> list = new ArrayList<>(hosts.size());
+        for (HostRecord host : hosts.values()) {
+            list.add(host.copy());
+        }
         list.sort(Comparator.comparingLong(HostRecord::getLastSeen).reversed());
         return list;
     }
@@ -384,6 +462,8 @@ public final class FingerprintStore {
     public void importState(JSONObject root) {
         synchronized (this) {
             pages.clear();
+            pageSizes.clear();
+            totalPageChars = 0;
             hosts.clear();
             if (root != null) {
                 JSONArray pageArr = root.optJSONArray("pages");
@@ -392,6 +472,7 @@ public final class FingerprintStore {
                         FingerprintReport r = FingerprintReport.fromJson(pageArr.optJSONObject(i));
                         if (r != null) {
                             pages.put(r.getPageUrl(), r);
+                            measureLocked(r);
                         }
                     }
                 }

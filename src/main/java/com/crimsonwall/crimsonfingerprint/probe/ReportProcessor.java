@@ -81,6 +81,7 @@ public final class ReportProcessor {
             host = hostOf(pageUrl);
         }
         long now = System.currentTimeMillis();
+        boolean newLoad = !pending.reported;
         extension.getTokenStore().markReported(pending);
         FingerprintReport page =
                 extension
@@ -92,8 +93,9 @@ public final class ReportProcessor {
                                 report,
                                 new ArrayList<>(merged.values()),
                                 pending.historyId,
-                                report.optJSONArray("techniques"),
-                                catalog);
+                                newCalls(pending, report.optJSONArray("techniques")),
+                                catalog,
+                                newLoad);
         if (page == null) {
             return null;
         }
@@ -121,6 +123,34 @@ public final class ReportProcessor {
             }
         }
         return page;
+    }
+
+    /**
+     * The probe reports running totals. Returns a copy that holds only the calls since the last
+     * report of the same page load.
+     */
+    static JSONArray newCalls(PendingProbe pending, JSONArray techniques) {
+        JSONArray out = new JSONArray();
+        if (techniques == null) {
+            return out;
+        }
+        synchronized (pending.lastCounts) {
+            for (int i = 0; i < techniques.length(); i++) {
+                JSONObject t = techniques.optJSONObject(i);
+                if (t == null) {
+                    continue;
+                }
+                String id = t.optString("id", "");
+                long total = Math.max(0, t.optLong("count", 1));
+                Long last = pending.lastCounts.put(id, total);
+                JSONObject copy = new JSONObject();
+                copy.put("id", id);
+                copy.put("count", Math.max(0, total - (last == null ? 0 : last)));
+                copy.put("sources", t.optJSONArray("sources"));
+                out.put(copy);
+            }
+        }
+        return out;
     }
 
     /**
@@ -159,7 +189,7 @@ public final class ReportProcessor {
             String id = t.optString("id", "");
             boolean alert =
                     catalog == null
-                            || catalog.technique(id).map(x -> x.isRuntimeAlert()).orElse(true);
+                            || catalog.technique(id).map(x -> x.isRuntimeAlert()).orElse(false);
             if (alert && !id.isEmpty()) {
                 out.put(t);
             }
