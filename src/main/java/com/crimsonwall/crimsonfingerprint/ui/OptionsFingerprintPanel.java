@@ -71,7 +71,7 @@ public final class OptionsFingerprintPanel extends AbstractParamPanel {
     private JCheckBox runChecks;
     private JTextArea excludeArea;
     private JCheckBox redactQueryValues;
-    private JLabel catalogWarningsLabel;
+    private WrapText catalogWarningsLabel;
 
     private JCheckBox raiseAlerts;
     private JComboBox<Severity> severityCombo;
@@ -107,7 +107,7 @@ public final class OptionsFingerprintPanel extends AbstractParamPanel {
     private JPanel buildTab(String introKey, JPanel content) {
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        JLabel intro = new JLabel("<html>" + Constant.messages.getString(introKey) + "</html>");
+        WrapText intro = new WrapText(Constant.messages.getString(introKey));
         intro.setBorder(BorderFactory.createEmptyBorder(0, 2, 6, 2));
         wrapper.add(intro, BorderLayout.NORTH);
         wrapper.add(content, BorderLayout.CENTER);
@@ -144,7 +144,7 @@ public final class OptionsFingerprintPanel extends AbstractParamPanel {
         passiveEnabled = checkBox("crimsonfingerprint.options.passive.enable");
         passiveScanScripts = checkBox("crimsonfingerprint.options.passive.scripts");
         passiveScopeOnly = checkBox("crimsonfingerprint.options.passive.scopeonly");
-        catalogPathField = new JTextField(28);
+        catalogPathField = new JTextField(24);
         catalogPathField.setToolTipText(
                 Constant.messages.getString("crimsonfingerprint.options.catalog.path.tooltip"));
         JButton browse = new JButton(Constant.messages.getString("crimsonfingerprint.options.browse"));
@@ -194,7 +194,7 @@ public final class OptionsFingerprintPanel extends AbstractParamPanel {
         c.gridx = 0;
         c.gridwidth = 1;
         panel.add(reloadCatalog, c);
-        catalogWarningsLabel = new JLabel();
+        catalogWarningsLabel = new WrapText("");
         catalogWarningsLabel.setToolTipText(
                 Constant.messages.getString("crimsonfingerprint.options.catalog.status.tooltip"));
         c = row(5);
@@ -276,12 +276,10 @@ public final class OptionsFingerprintPanel extends AbstractParamPanel {
         c.gridwidth = 3;
         c.fill = GridBagConstraints.BOTH;
         panel.add(new JScrollPane(excludeArea), c);
-        JLabel excludeHint =
-                new JLabel(
-                        "<html>"
-                                + Constant.messages.getString(
-                                        "crimsonfingerprint.options.probe.exclude.hint")
-                                + "</html>");
+        WrapText excludeHint =
+                new WrapText(
+                        Constant.messages.getString(
+                                "crimsonfingerprint.options.probe.exclude.hint"));
         c = row(y++);
         c.gridx = 0;
         c.gridwidth = 3;
@@ -321,11 +319,10 @@ public final class OptionsFingerprintPanel extends AbstractParamPanel {
         c.gridx = 1;
         c.gridwidth = 2;
         panel.add(maxPagesSpinner, c);
-        JLabel privacy =
-                new JLabel(
-                        "<html>"
-                                + Constant.messages.getString("crimsonfingerprint.options.privacy.note")
-                                + "</html>");
+        WrapText privacy =
+                new WrapText(
+                        Constant.messages.getString(
+                                "crimsonfingerprint.options.privacy.note"));
         c = row(y++);
         c.gridx = 0;
         c.gridwidth = 3;

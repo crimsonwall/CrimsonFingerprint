@@ -65,12 +65,12 @@ public final class SessionStateStore {
         try {
             JSONObject root = new JSONObject(Files.readString(file, StandardCharsets.UTF_8));
             if (root.optInt("version", 0) != VERSION) {
-                LOGGER.warn("Ignoring CrimsonFingerprint session state with unsupported version");
+                LOGGER.warn("Ignoring Crimson Fingerprint session state with unsupported version");
                 return;
             }
             store.importState(root);
         } catch (Exception e) {
-            LOGGER.warn("Could not load CrimsonFingerprint session state from {}: {}", file, e.getMessage());
+            LOGGER.warn("Could not load Crimson Fingerprint session state from {}: {}", file, e.getMessage());
         }
     }
 }

@@ -191,7 +191,7 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
             currentSessionId = current.getSessionId();
             loadSessionState(currentSessionId);
         }
-        LOGGER.info("CrimsonFingerprint extension hooked successfully");
+        LOGGER.info("Crimson Fingerprint extension hooked successfully");
     }
 
     // Builds all user interface parts. A test calls this method without a window.
@@ -303,7 +303,7 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
                                 .getMenuToolsControl()
                                 .options(getOptionsPanel().getName());
                     } catch (RuntimeException e) {
-                        LOGGER.warn("Could not open CrimsonFingerprint options: {}", e.getMessage());
+                        LOGGER.warn("Could not open Crimson Fingerprint options: {}", e.getMessage());
                     }
                 };
         if (SwingUtilities.isEventDispatchThread()) {
@@ -373,7 +373,7 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
         }
         FingerprintCatalog loaded = FingerprintCatalog.loadWithOverrides(override);
         for (String warning : loaded.getWarnings()) {
-            LOGGER.warn("CrimsonFingerprint catalog: {}", warning);
+            LOGGER.warn("Crimson Fingerprint catalog: {}", warning);
             if (diagnostics != null) {
                 diagnostics.record("catalog-warning", "", warning);
             }
@@ -418,7 +418,7 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
                 diagnostics.record("report-rejected", pending.pageUrl, "invalid or mismatched report");
             }
         } catch (RuntimeException e) {
-            LOGGER.warn("Failed to process CrimsonFingerprint probe report: {}", e.getMessage());
+            LOGGER.warn("Failed to process Crimson Fingerprint probe report: {}", e.getMessage());
             if (diagnostics != null && pending != null) {
                 diagnostics.record("report-error", pending.pageUrl, e.getMessage());
             }
@@ -498,7 +498,7 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
             try {
                 SessionStateStore.save(stateFile(sessionId), store);
             } catch (Exception e) {
-                LOGGER.debug("Could not save CrimsonFingerprint session state: {}", e.getMessage());
+                LOGGER.debug("Could not save Crimson Fingerprint session state: {}", e.getMessage());
             }
         }
     }

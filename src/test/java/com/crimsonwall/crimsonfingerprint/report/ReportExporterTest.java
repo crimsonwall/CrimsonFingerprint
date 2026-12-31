@@ -88,7 +88,7 @@ class ReportExporterTest {
     @Test
     void markdownExportIncludesFindingsTechnologiesAndChanges(@TempDir Path dir) {
         String md = ReportExporter.toMarkdown(sampleStore(), FingerprintCatalog.loadDefault());
-        assertTrue(md.contains("# CrimsonFingerprint Report"));
+        assertTrue(md.contains("# Crimson Fingerprint Report"));
         assertTrue(md.contains("## Detected Technologies"));
         assertTrue(md.contains("FingerprintJS / Fingerprint"));
         assertTrue(md.contains("### https://example.com/"));

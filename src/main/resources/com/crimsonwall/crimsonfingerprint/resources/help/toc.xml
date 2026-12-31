@@ -5,7 +5,7 @@
 <toc version="2.0">
   <tocitem text="ZAP User Guide" tocid="toplevelitem">
     <tocitem text="Add Ons" tocid="addons">
-      <tocitem text="CrimsonFingerprint" target="crimsonfingerprint.introduction">
+      <tocitem text="Crimson Fingerprint" target="crimsonfingerprint.introduction">
         <tocitem text="Work Panel" target="crimsonfingerprint.panel"/>
         <tocitem text="Options" target="crimsonfingerprint.options"/>
         <tocitem text="Passive Rule (60800)" target="crimsonfingerprint.pscan"/>

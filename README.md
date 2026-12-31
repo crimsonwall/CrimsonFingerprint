@@ -1,8 +1,8 @@
-# CrimsonFingerprint
+# Crimson Fingerprint
 
 **Browser fingerprinting and anti-detect integrity testing for ZAP.**
 
-![CrimsonFingerprint](https://img.shields.io/badge/version-0.4.1--beta-red)
+![Crimson Fingerprint](https://img.shields.io/badge/version-0.4.1--beta-red)
 ![ZAP](https://img.shields.io/badge/ZAP-2.17.0%2B-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-green)
 
@@ -12,7 +12,7 @@
 
 Websites and bot-defence vendors no longer identify visitors with a single cookie. They combine canvas and WebGL rendering, audio processing, installed fonts, navigator and screen properties, timezones, media devices, WebRTC, Client Hints and dozens of other signals into a device fingerprint. In response, anti-detect browsers, privacy extensions and automation profiles overwrite the browser APIs that produce those signals.
 
-**CrimsonFingerprint** is a ZAP add-on that automates both sides of that cat-and-mouse game:
+**Crimson Fingerprint** is a ZAP add-on that automates both sides of that cat-and-mouse game:
 
 1. **What fingerprinting technologies are present?** Passive analysis of HTML, JavaScript responses, cookies and headers identifies fingerprinting APIs and known fingerprinting, bot-management, fraud and identity vendors.
 2. **What does the page actually do at runtime?** A small probe injected by ZAP into HTML runs before page scripts, records which fingerprinting APIs are called (with call sites), and reports back through a reserved same-origin proxy endpoint.
@@ -61,7 +61,7 @@ Highlights:
 
 ### Changes made as a result of fingerprinting
 
-For each page report, CrimsonFingerprint records:
+For each page report, Crimson Fingerprint records:
 
 - **Cookies set by script** (names only) and current cookie names/lengths.
 - **localStorage / sessionStorage keys written** (names and value lengths, never values) and IndexedDB database names.
@@ -83,8 +83,8 @@ For each page report, CrimsonFingerprint records:
 - **Diagnostics** tab: localized, filterable log explaining probe injection/skips (charset, size, CSP relaxation), report receipt/rejection and catalog warnings.
 - **Workflow ease-of-use**: quick-start banner includes a one-click **Probe all HTML responses** shortcut; diagnostics explains skipped out-of-scope/excluded pages; contextual per-tab filters; `Ctrl+F`/`Esc`/`F5`; auto-selection of the first report; baseline-diff change status notification; empty-table guidance; tab/option tooltips; successful exports report in the status bar instead of a modal dialog.
 - **UI usability**: dismissible quick-start banner, auto-selection of the first page report, bottom status bar with transient action feedback, detail action bar (Set/Update baseline, Clear baseline, Remove page, Copy tab), sortable structured Changes tables (cookies/storage, DOM, requests), check description/solution/references pane, tooltips, right-click copy menus, `Ctrl+F`/`Esc`/`F5` shortcuts, tabbed Options dialog with validation and inline catalog status, and an Export menu (JSON/Markdown/CSV).
-- Tools → Options → **CrimsonFingerprint** with passive scanning, runtime probe, CSP handling, capture toggles, query-value redaction, excluded URL regexes, alert severity threshold and storage limits.
-- Tools → **CrimsonFingerprint probe** toggle and a **main ZAP toolbar toggle** (right-click for panel/options) for probe injection.
+- Tools → Options → **Crimson Fingerprint** with passive scanning, runtime probe, CSP handling, capture toggles, query-value redaction, excluded URL regexes, alert severity threshold and storage limits.
+- Tools → **Crimson Fingerprint probe** toggle and a **main ZAP toolbar toggle** (right-click for panel/options) for probe injection.
 - Full ZAP API surface (`/JSON/crimsonfingerprint/...` plus raw `/OTHER/crimsonfingerprint/other/report/` and `/OTHER/crimsonfingerprint/other/markdown/`) for CI/automation.
 - JavaHelp documentation (`F1`) and localized UI labels/tables.
 
@@ -141,7 +141,7 @@ If your environment has a broken global `org.gradle.java.home`, pass `-Dorg.grad
 
 1. Install the add-on. Passive detection and probe injection are enabled by default; probe injection defaults to **in-scope targets only** (`IN_SCOPE`), so add the target to a ZAP context/scope first (or switch scope to `ALL` in Options/API).
 2. Browse the target through ZAP (or run the AJAX Spider / Client Spider, or any automation using ZAP as its proxy).
-3. Open the **CrimsonFingerprint** work panel:
+3. Open the **Crimson Fingerprint** work panel:
    - **Page reports** shows runtime results. Select a page to inspect executed techniques, integrity findings, page changes, environment and raw JSON.
    - **Technologies** shows vendors recognised passively (and their source URLs/evidence).
    - **Techniques** shows every fingerprinting technique with passive/runtime sources.
@@ -154,7 +154,7 @@ If your environment has a broken global `org.gradle.java.home`, pass `-Dorg.grad
 - Then repeat with your hardened/anti-detect profile (or with the Python impersonation scripts in this repository's history as inspiration). Compare the **Integrity checks** tab: `native_tampering`, `prototype_lie`, `iframe_mismatch`, `worker_mismatch`, `canvas_noise`, `canvas_unstable`, `ua_ch_mismatch`, `header_*` and similar findings pinpoint where the spoofed profile contradicts itself or leaks.
 - Use **Changes** to see what the site writes/beacons as a consequence of fingerprinting (cookies, storage, hidden canvases, POST bodies with fingerprint terms).
 
-### Options (Tools → Options → CrimsonFingerprint)
+### Options (Tools → Options → Crimson Fingerprint)
 
 | Option | Default | Description |
 | --- | --- | --- |

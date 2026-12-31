@@ -10,7 +10,7 @@ plugins {
 description = "Detects browser fingerprinting technologies and the changes made as a result of fingerprinting, using static response analysis and an in-browser integrity probe."
 
 zapAddOn {
-    addOnName.set("CrimsonFingerprint")
+    addOnName.set("Crimson Fingerprint")
     addOnStatus.set(AddOnStatus.BETA)
 
     manifest {

@@ -109,7 +109,7 @@ public final class FingerprintConfig {
                 config.load();
             }
         } catch (ConfigurationException e) {
-            LOGGER.warn("Could not load CrimsonFingerprint config, using defaults", e);
+            LOGGER.warn("Could not load Crimson Fingerprint config, using defaults", e);
         }
         passiveEnabled = config.getBoolean("passive.enabled", true);
         passiveScanScripts = config.getBoolean("passive.scanScripts", true);
@@ -152,11 +152,11 @@ public final class FingerprintConfig {
             config.setProperty("store.redactQueryValues", redactQueryValues);
             File parent = configFile.getParentFile();
             if (parent != null && !parent.exists() && !parent.mkdirs()) {
-                LOGGER.warn("Could not create CrimsonFingerprint config directory {}", parent);
+                LOGGER.warn("Could not create Crimson Fingerprint config directory {}", parent);
             }
             config.save();
         } catch (ConfigurationException e) {
-            LOGGER.warn("Could not save CrimsonFingerprint config: {}", e.getMessage());
+            LOGGER.warn("Could not save Crimson Fingerprint config: {}", e.getMessage());
         }
     }
 

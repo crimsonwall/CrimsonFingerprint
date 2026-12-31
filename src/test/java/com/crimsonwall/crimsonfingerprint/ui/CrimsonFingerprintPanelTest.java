@@ -185,6 +185,8 @@ class CrimsonFingerprintPanelTest {
         SwingUtilities.invokeAndWait(panel::refresh);
         javax.swing.JPanel banner = field(panel, "introBanner");
         assertTrue(banner.isVisible());
+        // ZAP shows HTML in a plain JLabel as text.
+        assertEquals(List.of(), LayoutCheck.literalHtml(panel));
         assertTrue(!((javax.swing.JButton) field(panel, "baselineButton")).isEnabled());
         assertTrue(!((javax.swing.JButton) field(panel, "removePageButton")).isEnabled());
         assertTrue(!((javax.swing.JButton) field(panel, "copyTabButton")).isEnabled());
@@ -249,7 +251,7 @@ class CrimsonFingerprintPanelTest {
                 com.crimsonwall.crimsonfingerprint.config.FingerprintConfig.ScopeMode.IN_SCOPE,
                 ext.getConfig().getProbeScopeMode());
         assertTrue(ext.getConfig().isRedactQueryValues());
-        javax.swing.JLabel status = field(options, "catalogWarningsLabel");
+        javax.swing.JTextArea status = field(options, "catalogWarningsLabel");
         assertNotNull(status.getText());
         assertTrue(status.getText().contains("Catalog OK"));
         assertTrue(field(options, "scopeCombo") instanceof javax.swing.JComboBox);

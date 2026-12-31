@@ -5,7 +5,11 @@ All notable changes to CrimsonFingerprint will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.2] - 2026-12-31
+
+### Changed
+
+- The add-on display name now reads "Crimson Fingerprint" (a space after "Crimson") everywhere it is shown: menus, tabs, dialogs, help and the options title.
 
 ### Changed
 
@@ -13,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The options page and the quick start text show no HTML source. Long text wraps.
+- The privacy note shows the folder path again. HTML hid the `<zap home>` and `<id>` parts.
 - The Tools menu items no longer log a `MissingResourceException`, and they show the correct text.
 - STRIP removes a meta CSP that has an unknown character reference. RELAX reads `&Tab;` and `&NewLine;`.
 - **Diagnostics** reports a meta CSP that stays unchanged.

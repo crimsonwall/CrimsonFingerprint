@@ -104,7 +104,7 @@ public final class ProbeProxyListener implements ProxyListener {
                 }
             }
         } catch (RuntimeException e) {
-            LOGGER.debug("CrimsonFingerprint request handling failed: {}", e.getMessage());
+            LOGGER.debug("Crimson Fingerprint request handling failed: {}", e.getMessage());
         }
         return true;
     }
@@ -117,7 +117,7 @@ public final class ProbeProxyListener implements ProxyListener {
         try {
             handleResponse(msg);
         } catch (RuntimeException e) {
-            LOGGER.debug("CrimsonFingerprint could not inject probe: {}", e.getMessage());
+            LOGGER.debug("Crimson Fingerprint could not inject probe: {}", e.getMessage());
         }
         return true;
     }
@@ -232,7 +232,7 @@ public final class ProbeProxyListener implements ProxyListener {
                     "The CSP sandbox directive can stop the probe or its report. It was not changed");
         }
         if (cspChanged) {
-            LOGGER.debug("CrimsonFingerprint relaxed CSP on {} for probe injection", pageUrl);
+            LOGGER.debug("Crimson Fingerprint relaxed CSP on {} for probe injection", pageUrl);
         }
         diag(
                 "injected",
@@ -242,7 +242,7 @@ public final class ProbeProxyListener implements ProxyListener {
                         + "..., csp="
                         + config.getCspMode()
                         + (cspChanged ? " (headers relaxed)" : ""));
-        LOGGER.debug("CrimsonFingerprint injected probe into {} (token {})", pageUrl, pending.token);
+        LOGGER.debug("Crimson Fingerprint injected probe into {} (token {})", pageUrl, pending.token);
     }
 
     private void diagOnce(String event, String url, String detail) {

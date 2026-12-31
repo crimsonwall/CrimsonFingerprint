@@ -81,7 +81,7 @@ public final class ReportExporter {
 
     public static String toMarkdown(FingerprintStore store, FingerprintCatalog catalog) {
         StringBuilder sb = new StringBuilder();
-        sb.append("# CrimsonFingerprint Report\n\n");
+        sb.append("# Crimson Fingerprint Report\n\n");
         sb.append("Generated: ").append(Instant.now().toString()).append("\n\n");
         List<FingerprintReport> pages = store == null ? List.of() : store.allPages();
         List<HostRecord> hosts = store == null ? List.of() : store.allHosts();

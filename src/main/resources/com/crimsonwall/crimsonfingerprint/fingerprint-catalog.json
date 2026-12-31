@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "notes": "CrimsonFingerprint detection catalog. Data-driven patterns (Java regex, case-insensitive) for fingerprinting techniques, vendors and runtime integrity checks. Override or extend via the options (same schema; entries with an existing id replace bundled ones).",
+  "notes": "Crimson Fingerprint detection catalog. Data-driven patterns (Java regex, case-insensitive) for fingerprinting techniques, vendors and runtime integrity checks. Override or extend via the options (same schema; entries with an existing id replace bundled ones).",
   "techniques": [
     {
       "id": "canvas",

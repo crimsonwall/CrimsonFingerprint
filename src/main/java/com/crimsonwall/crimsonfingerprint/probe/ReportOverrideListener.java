@@ -134,7 +134,7 @@ public final class ReportOverrideListener implements OverrideMessageProxyListene
             send(msg, 204, "No Content");
             return true;
         } catch (Exception e) {
-            LOGGER.debug("CrimsonFingerprint report endpoint error: {}", e.getMessage());
+            LOGGER.debug("Crimson Fingerprint report endpoint error: {}", e.getMessage());
             try {
                 send(msg, 400, "Bad Request");
             } catch (Exception ignored) {

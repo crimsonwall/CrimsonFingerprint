@@ -71,6 +71,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.parosproxy.paros.Constant;
+import org.zaproxy.zap.utils.ZapHtmlLabel;
 import org.parosproxy.paros.extension.AbstractPanel;
 import org.zaproxy.zap.extension.help.ExtensionHelp;
 import org.zaproxy.zap.view.ZapTable;
@@ -402,8 +403,9 @@ public final class CrimsonFingerprintPanel extends AbstractPanel {
                 BorderFactory.createCompoundBorder(
                         BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(128, 128, 128, 90)),
                         BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+        // This text is fixed. ZAP shows HTML only in this label type.
         JLabel label =
-                new JLabel(
+                new ZapHtmlLabel(
                         "<html>"
                                 + Constant.messages.getString("crimsonfingerprint.panel.intro")
                                 + "</html>");
