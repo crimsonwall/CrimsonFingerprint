@@ -105,9 +105,18 @@ class ListenerWiringTest {
     }
 
     @Test
+    void aMetaPolicyThatStaysIsDiagnosed() throws Exception {
+        String html =
+                "<html><head><meta http-equiv=\"Content-Security-Policy\""
+                        + " content=\"default-src &Hat;\"></head></html>";
+        assertTrue(injected(respond("document", html, null)));
+        assertTrue(diagnosed("meta-csp-kept"));
+    }
+
+    @Test
     void onlyDocumentsGetTheProbe() throws Exception {
         String html = "<html><body>CW</body></html>";
-        for (String dest : new String[] {"document", "iframe", "frame"}) {
+        for (String dest : new String[] {"document", "iframe", "frame", "object", "embed"}) {
             assertTrue(injected(respond(dest, html, null)), dest);
         }
         assertFalse(diagnosed("skipped-destination"));

@@ -375,11 +375,35 @@ public final class ProbeScriptBuilder {
      * @return the body, with any meta CSP policy adjusted
      */
     public static String relaxMetaCsp(String html, CspMode mode) {
+        return relaxMetaCsp(html, mode, () -> {});
+    }
+
+    /**
+     * Adjusts the meta CSP tags and reports a tag that stays unchanged.
+     *
+     * @param html the response body
+     * @param mode the configured CSP mode
+     * @param onUnreadable runs when RELAX keeps a tag because it cannot decode the policy
+     * @return the body, with any meta CSP policy adjusted
+     */
+    static String relaxMetaCsp(String html, CspMode mode, Runnable onUnreadable) {
         if (html == null || mode == null || mode == CspMode.LEAVE) {
             return html;
         }
         return MetaCspRewriter.rewrite(
-                html, policy -> mode == CspMode.STRIP ? "" : unrelatedDirectives(policy));
+                html,
+                policy -> {
+                    // STRIP removes each policy, also a policy that the class cannot read.
+                    if (mode == CspMode.STRIP) {
+                        return "";
+                    }
+                    // RELAX keeps an unreadable policy. A wrong split can block the page.
+                    if (policy == null) {
+                        onUnreadable.run();
+                        return null;
+                    }
+                    return unrelatedDirectives(policy);
+                });
     }
 
     /** Reduces one policy. The browser uses only the first directive of each name. */

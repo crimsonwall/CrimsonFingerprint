@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Tools menu items no longer log a `MissingResourceException`, and they show the correct text.
+- STRIP removes a meta CSP that has an unknown character reference. RELAX reads `&Tab;` and `&NewLine;`.
+- **Diagnostics** reports a meta CSP that stays unchanged.
+- Documents in `<object>` and `<embed>` elements get the probe.
+- The meta CSP change reads `<!--!>` comments and `<!--` inside scripts as a browser does.
 - A page with many `<meta` tags that do not end can no longer stall the proxy.
 - The meta CSP change decodes character references first, so it no longer cuts values apart.
 - The meta CSP change edits real meta tags only. It no longer changes scripts, comments, templates or `srcdoc` values.
@@ -104,7 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Passive scan rule (`60800`) that detects 21 fingerprinting technique families and 37 known fingerprinting, bot-management, fraud and identity vendors in HTML/JavaScript bodies, script URLs/globals, cookies and headers, and flags high-entropy Client Hints requests.
+- Passive scan rule (`60600`) that detects 21 fingerprinting technique families and 37 known fingerprinting, bot-management, fraud and identity vendors in HTML/JavaScript bodies, script URLs/globals, cookies and headers, and flags high-entropy Client Hints requests.
 - Data-driven detection catalog (`fingerprint-catalog.json`) for techniques, vendors and integrity checks, with optional user override file and runtime reload.
 - In-browser runtime probe injected into HTML responses before page scripts via a same-origin proxy-intercepted script, with per-page random token validation.
 - Fingerprinting runtime instrumentation for canvas/OffscreenCanvas, WebGL/WebGL2, WebGPU, audio, fonts, navigator/screen/navigator-hardware getters, media devices, WebRTC, permissions, Client Hints, battery, storage, speech, keyboard, media capabilities, timezone APIs, cookies and storage.

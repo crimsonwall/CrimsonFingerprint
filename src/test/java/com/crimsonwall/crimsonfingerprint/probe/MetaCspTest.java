@@ -72,7 +72,8 @@ class MetaCspTest {
                     "<meta ".repeat(200_000),
                     "<meta " + "http-equiv=content-security-policy ".repeat(100_000),
                     "<!--a--!>".repeat(100_000) + "<script>" + "</".repeat(100_000),
-                    "<meta http-equiv=content-security-policy content=\"".repeat(50_000)
+                    "<meta http-equiv=content-security-policy content=\"".repeat(50_000),
+                    "<script>" + "<!--<script></script>-->".repeat(50_000)
                 }) {
             assertTimeoutPreemptively(
                     Duration.ofSeconds(5),
@@ -108,6 +109,59 @@ class MetaCspTest {
                 "<meta http-equiv=\"Content-Security-Policy\""
                         + " content=\"form-action &Hat; default-src 'self'\">";
         assertEquals(html, ProbeScriptBuilder.relaxMetaCsp(html, CspMode.RELAX));
+    }
+
+    @Test
+    void stripAlsoRemovesAPolicyThatCannotBeRead() {
+        String html =
+                "<meta http-equiv=\"Content-Security-Policy\""
+                        + " content=\"form-action &Hat; default-src 'self'\">CW";
+        assertEquals("CW", ProbeScriptBuilder.relaxMetaCsp(html, CspMode.STRIP));
+    }
+
+    @Test
+    void tabAndNewLineReferencesAreRead() {
+        for (String reference : new String[] {"&Tab;", "&NewLine;"}) {
+            String html =
+                    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self';"
+                            + reference
+                            + "script-src 'none'; base-uri 'none'\">";
+            assertEquals(
+                    "<meta http-equiv=\"Content-Security-Policy\" content=\"base-uri 'none'\">",
+                    ProbeScriptBuilder.relaxMetaCsp(html, CspMode.RELAX));
+        }
+    }
+
+    /** The rewriter must end a comment or a script where a browser ends it. */
+    @Test
+    void commentsAndScriptsEndAsInABrowser() {
+        String meta = "<meta http-equiv=content-security-policy content=\"script-src none\">";
+        // Each prefix is complete markup, so the meta tag after it is a real tag.
+        for (String prefix :
+                new String[] {
+                    "<!-->",
+                    "<!--->",
+                    "<!----!>",
+                    "<!--!> x -->",
+                    "<!---!> x -->",
+                    "<!-- x --!>",
+                    "<script><!--document.write('<script></script><a t=\"')--></script>",
+                    "<script><!-- <script> --></script>",
+                    "<script><!--></script>",
+                    "<script>a = '<script>';</script>",
+                    "<script><!-- x </script>"
+                }) {
+            assertEquals(prefix, ProbeScriptBuilder.relaxMetaCsp(prefix + meta, CspMode.STRIP));
+        }
+        // Here the tag is text of a comment or of a script, so it must stay.
+        for (String html :
+                new String[] {
+                    "<!--!>" + meta + "-->",
+                    "<script><!-- <script></script>" + meta + "</script>",
+                    "<script><!-- <script>" + meta
+                }) {
+            assertEquals(html, ProbeScriptBuilder.relaxMetaCsp(html, CspMode.STRIP));
+        }
     }
 
     /** Only a real meta tag of the page is a policy. */

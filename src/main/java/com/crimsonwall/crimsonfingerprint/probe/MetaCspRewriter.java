@@ -65,7 +65,7 @@ final class MetaCspRewriter {
      *
      * @param html the page
      * @param policy gets the decoded policy and gives the new policy. An empty result removes the
-     *     tag.
+     *     tag. It gets null when the class cannot decode the policy. A null result keeps the tag.
      * @return the new page, or the same object when nothing changed
      */
     static String rewrite(String html, UnaryOperator<String> policy) {
@@ -139,11 +139,11 @@ final class MetaCspRewriter {
     /** Returns the new tag text, or null to keep the tag. */
     private static String rewriteTag(String html, int lt, Tag tag, UnaryOperator<String> policy) {
         String decoded = tag.content == null ? "" : decode(tag.content.value);
-        // Keep the tag when a reference is unknown. A wrong split can block the page.
-        if (decoded == null) {
+        // A reference can be unknown. Then the policy function decides what to do.
+        String kept = policy.apply(decoded);
+        if (kept == null) {
             return null;
         }
-        String kept = policy.apply(decoded);
         if (kept.isEmpty()) {
             return "";
         }
@@ -219,6 +219,10 @@ final class MetaCspRewriter {
                 return "*";
             case "nbsp":
                 return "\u00A0";
+            case "Tab":
+                return "\t";
+            case "NewLine":
+                return "\n";
             default:
                 return null;
         }
@@ -230,7 +234,8 @@ final class MetaCspRewriter {
             if (html.startsWith(">", at + 2)) {
                 return at + 3;
             }
-            if (html.startsWith("!>", at + 2)) {
+            // "!>" ends a comment only after dashes that are not part of the opening "<!--".
+            if (at >= from + 2 && html.startsWith("!>", at + 2)) {
                 return at + 4;
             }
         }
@@ -244,6 +249,9 @@ final class MetaCspRewriter {
 
     /** Returns the index after the end tag of a raw-text element, or -1. */
     private static int rawTextEnd(String html, int from, String name) {
+        if (name.equals("script")) {
+            return scriptEnd(html, from);
+        }
         for (int at = html.indexOf("</", from); at >= 0; at = html.indexOf("</", at + 2)) {
             int after = at + 2 + name.length();
             if (after < html.length()
@@ -253,6 +261,41 @@ final class MetaCspRewriter {
             }
         }
         return -1;
+    }
+
+    /**
+     * Returns the index after the end tag of a script element, or -1. The browser does not end the
+     * script at an end tag that is in a {@code <script>} pair inside {@code <!--}.
+     */
+    private static int scriptEnd(String html, int from) {
+        // 0 is usual text. 1 is text after "<!--". 2 is text after "<!--" and "<script".
+        int state = 0;
+        for (int i = from; i < html.length(); i++) {
+            char c = html.charAt(i);
+            if (c == '<') {
+                if (isTagAt(html, i, "</script")) {
+                    if (state != 2) {
+                        return readTag(html, i + "</script".length()).end;
+                    }
+                    state = 1;
+                } else if (state == 0 && html.startsWith("<!--", i)) {
+                    state = 1;
+                } else if (state == 1 && isTagAt(html, i, "<script")) {
+                    state = 2;
+                }
+            } else if (c == '-' && state != 0 && html.startsWith("-->", i)) {
+                state = 0;
+            }
+        }
+        return -1;
+    }
+
+    // Returns whether the tag start is at the index and the tag name ends there.
+    private static boolean isTagAt(String html, int at, String start) {
+        int after = at + start.length();
+        return after < html.length()
+                && html.regionMatches(true, at, start, 0, start.length())
+                && endsName(html.charAt(after));
     }
 
     private static boolean isAsciiLetter(char c) {

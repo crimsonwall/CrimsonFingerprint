@@ -128,10 +128,7 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
         extensionHook.addApiImplementor(api);
 
         if (hasView()) {
-            extensionHook.getHookView().addWorkPanel((AbstractPanel) getPanel());
-            extensionHook.getHookView().addOptionPanel((AbstractParamPanel) getOptionsPanel());
-            addToolsMenu(extensionHook);
-            addMainToolbar(extensionHook);
+            addViewComponents(extensionHook);
         }
 
         store.addListener(saveListener);
@@ -195,6 +192,14 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
             loadSessionState(currentSessionId);
         }
         LOGGER.info("CrimsonFingerprint extension hooked successfully");
+    }
+
+    // Builds all user interface parts. A test calls this method without a window.
+    void addViewComponents(ExtensionHook extensionHook) {
+        extensionHook.getHookView().addWorkPanel((AbstractPanel) getPanel());
+        extensionHook.getHookView().addOptionPanel((AbstractParamPanel) getOptionsPanel());
+        addToolsMenu(extensionHook);
+        addMainToolbar(extensionHook);
     }
 
     private void addMainToolbar(ExtensionHook extensionHook) {
@@ -268,14 +273,13 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
         probeMenu.add(item);
         extensionHook.getHookMenu().addToolsSubMenu(probeMenu);
 
-        ZapMenuItem optionsItem =
-                new ZapMenuItem(Constant.messages.getString(PREFIX + ".menu.options"));
+        // ZapMenuItem takes a message key. It reads the text itself.
+        ZapMenuItem optionsItem = new ZapMenuItem(PREFIX + ".menu.options");
         optionsItem.setToolTipText(Constant.messages.getString(PREFIX + ".menu.options.tooltip"));
         optionsItem.addActionListener(e -> openOptionsPanel());
         extensionHook.getHookMenu().addToolsMenuItem(optionsItem);
 
-        ZapMenuItem panelItem =
-                new ZapMenuItem(Constant.messages.getString(PREFIX + ".menu.panel"));
+        ZapMenuItem panelItem = new ZapMenuItem(PREFIX + ".menu.panel");
         panelItem.setToolTipText(Constant.messages.getString(PREFIX + ".menu.panel.tooltip"));
         panelItem.addActionListener(
                 e -> {

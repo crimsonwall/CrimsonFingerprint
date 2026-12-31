@@ -206,7 +206,17 @@ public final class ProbeProxyListener implements ProxyListener {
             return;
         }
         // Adjust a CSP set in a meta tag too. A meta policy can block the probe report.
-        modified = ProbeScriptBuilder.relaxMetaCsp(modified, config.getCspMode());
+        String page = pageUrl;
+        modified =
+                ProbeScriptBuilder.relaxMetaCsp(
+                        modified,
+                        config.getCspMode(),
+                        () ->
+                                diag(
+                                        "meta-csp-kept",
+                                        page,
+                                        "A meta CSP tag has an unknown character reference."
+                                                + " It was not changed and can block the probe"));
         boolean cspChanged = ProbeScriptBuilder.applyCsp(header, config.getCspMode());
         msg.setResponseBody(modified);
         header.setContentLength(msg.getResponseBody().length());
@@ -313,11 +323,13 @@ public final class ProbeProxyListener implements ProxyListener {
         return "text/html".equals(media) || "application/xhtml+xml".equals(media);
     }
 
-    /** A frame holds a document too. */
+    /** A frame, an object and an embed element hold a document too. */
     private static boolean isDocumentDestination(String dest) {
         return dest.equalsIgnoreCase("document")
                 || dest.equalsIgnoreCase("iframe")
-                || dest.equalsIgnoreCase("frame");
+                || dest.equalsIgnoreCase("frame")
+                || dest.equalsIgnoreCase("object")
+                || dest.equalsIgnoreCase("embed");
     }
 
     /** Matches the tags that only a full document usually has. */
