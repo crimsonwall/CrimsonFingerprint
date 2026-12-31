@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Plugin ID changed from `60600` to `60800` so it does not clash with CrimsonRules' passive web shell rule.
 
+### Fixed
+
+- A page with many `<meta` tags that do not end can no longer stall the proxy.
+- The meta CSP change decodes character references first, so it no longer cuts values apart.
+- The meta CSP change edits real meta tags only. It no longer changes scripts, comments, templates or `srcdoc` values.
+- RELAX reduces each CSP policy separately, so framing protection stays as strict as before.
+- **Diagnostics** reports a CSP `sandbox` that can block the probe.
+- Frames get the probe again. **Diagnostics** reports pages skipped because they are not documents.
+- Pages without `Sec-Fetch-Dest` that start with `<head>`, `<body>` or a long comment get the probe.
+- Two session state saves can no longer run at the same time.
+- A report with unfinished checks no longer removes the earlier checks.
+
 ## [0.4.1] - 2026-12-30
 
 ### Fixed

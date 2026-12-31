@@ -119,9 +119,9 @@ public final class FingerprintStore {
     }
 
     /**
-     * Same as above. A new page load replaces the checks of the earlier load.
+     * Same as above, with control of the old checks.
      *
-     * @param newLoad true for the first report of one page load
+     * @param replaceChecks true to remove the old checks before this report adds its own
      */
     public FingerprintReport applyProbeReport(
             String pageUrl,
@@ -132,7 +132,7 @@ public final class FingerprintStore {
             int historyId,
             JSONArray techniques,
             FingerprintCatalog catalog,
-            boolean newLoad) {
+            boolean replaceChecks) {
         if (pageUrl == null || pageUrl.isEmpty()) {
             return null;
         }
@@ -146,7 +146,7 @@ public final class FingerprintStore {
             if (page == null) {
                 page = new FingerprintReport(pageUrl, host == null ? "" : host, timestamp);
             }
-            if (newLoad) {
+            if (replaceChecks) {
                 page.clearChecks();
             }
             page.update(probeReport, checks, historyId, timestamp);

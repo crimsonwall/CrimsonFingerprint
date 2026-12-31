@@ -26,6 +26,7 @@ import com.crimsonwall.crimsonfingerprint.config.FingerprintConfig;
 import com.crimsonwall.crimsonfingerprint.config.FingerprintConfig.CspMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.parosproxy.paros.network.HttpResponseHeader;
@@ -135,6 +136,43 @@ class ProbeScriptBuilderTest {
                 assertTrue(changed);
                 assertEquals(null, header.getHeader("Content-Security-Policy"));
                 assertEquals(null, header.getHeader("Content-Security-Policy-Report-Only"));
+            }
+        }
+    }
+
+    @Test
+    void relaxKeepsPoliciesSeparate() throws Exception {
+        HttpResponseHeader header =
+                new HttpResponseHeader(
+                        "HTTP/1.1 200 OK\r\n"
+                                + "Content-Security-Policy: frame-ancestors 'self'; default-src 'self'\r\n"
+                                + "Content-Security-Policy: frame-ancestors 'none', object-src 'none'\r\n\r\n");
+        ProbeScriptBuilder.applyCsp(header, CspMode.RELAX);
+        assertEquals(
+                List.of("frame-ancestors 'self'", "frame-ancestors 'none'", "object-src 'none'"),
+                header.getHeaderValues("Content-Security-Policy"));
+    }
+
+    @Test
+    void sandboxIsKeptAndReported() throws Exception {
+        for (String[] test :
+                new String[][] {
+                    {"sandbox allow-forms", "true"},
+                    {"sandbox allow-scripts", "true"},
+                    {"sandbox", "true"},
+                    {"sandbox allow-scripts allow-same-origin", "false"},
+                    {"default-src 'self'", "false"}
+                }) {
+            HttpResponseHeader header =
+                    new HttpResponseHeader(
+                            "HTTP/1.1 200 OK\r\nContent-Security-Policy: " + test[0] + "\r\n\r\n");
+            ProbeScriptBuilder.applyCsp(header, CspMode.RELAX);
+            assertEquals(
+                    Boolean.parseBoolean(test[1]),
+                    ProbeScriptBuilder.sandboxBlocksProbe(header),
+                    test[0]);
+            if (test[0].startsWith("sandbox")) {
+                assertEquals(test[0], header.getHeader("Content-Security-Policy"));
             }
         }
     }

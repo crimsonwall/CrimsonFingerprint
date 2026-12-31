@@ -25,7 +25,12 @@ import com.crimsonwall.crimsonfingerprint.model.FingerprintReport;
 import com.crimsonwall.crimsonfingerprint.store.FingerprintStore;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -52,6 +57,37 @@ class SessionStateStoreTest {
         assertNotNull(restored.getPage("https://example.com/a"));
         assertEquals(9, restored.getPage("https://example.com/a").getHistoryId());
         assertEquals("load", restored.getPage("https://example.com/a").getProbePhase());
+    }
+
+    /** Saves from two threads share one temporary file. */
+    @Test
+    void parallelSavesKeepTheFileComplete(@TempDir Path dir) throws Exception {
+        FingerprintStore store = new FingerprintStore();
+        for (int i = 0; i < 100; i++) {
+            store.putPage(
+                    new FingerprintReport(
+                            "https://crimsonwall.com/CW-" + i, "crimsonwall.com", i));
+        }
+        Path file = dir.resolve("session-1.json");
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            List<Callable<Void>> saves = new ArrayList<>();
+            for (int i = 0; i < 40; i++) {
+                saves.add(
+                        () -> {
+                            SessionStateStore.save(file, store);
+                            return null;
+                        });
+            }
+            for (Future<Void> save : pool.invokeAll(saves)) {
+                save.get();
+            }
+        } finally {
+            pool.shutdown();
+        }
+        FingerprintStore restored = new FingerprintStore();
+        SessionStateStore.load(file, restored);
+        assertEquals(100, restored.pageCount());
     }
 
     @Test

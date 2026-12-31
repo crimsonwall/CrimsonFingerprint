@@ -1629,12 +1629,20 @@
       collecting = true;
       var finished = false;
       var fallback = null;
-      function finish(env, checks) {
+      // complete is false when the checks did not finish.
+      function finish(env, checks, complete) {
         if (finished) { return; }
         finished = true;
         collecting = false;
         try { if (fallback) { clearTimeout(fallback); } } catch (e) { /* ignore */ }
-        try { quiet(function () { sendPayload(buildPayload(env, checks || [], phase)); }); } catch (e) { /* ignore */ }
+        try {
+          quiet(function () {
+            var payload = buildPayload(env, checks || [], phase);
+            // The server keeps the old checks when this value is false.
+            if (complete === false) { payload.checksComplete = false; }
+            sendPayload(payload);
+          });
+        } catch (e) { /* ignore */ }
       }
       try {
         var env = quiet(readBasicEnv);
@@ -1645,16 +1653,16 @@
         fallback = origSetTimeout(function () {
           var lateEnv = env;
           try { lateEnv = quiet(readBasicEnv); } catch (e) { /* ignore */ }
-          finish(lateEnv, []);
+          finish(lateEnv, [], false);
         }, 4000);
         quiet(function () { return runChecks(env); }).then(function (checks) {
           var finalEnv = env;
           try { finalEnv = quiet(readBasicEnv); } catch (e) { /* ignore */ }
           finish(finalEnv, checks || []);
         }).catch(function () {
-          finish(env, []);
+          finish(env, [], false);
         });
-      } catch (e) { finish(env || {}, []); }
+      } catch (e) { finish(env || {}, [], false); }
     }
 
     function scheduleReports() {

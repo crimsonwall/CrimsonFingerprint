@@ -105,6 +105,21 @@ class ReportExporterTest {
         assertTrue(csv.contains("fingerprintjs"));
     }
 
+    /** A spreadsheet must not run a cell that comes from traffic. */
+    @Test
+    void csvCellsCannotBeFormulas() {
+        FingerprintStore store = new FingerprintStore();
+        store.recordPassive(
+                "=CW-host",
+                "@CW-source",
+                PassiveAnalyzer.analyzeBody(
+                        FingerprintCatalog.loadDefault(), "<script src=//fpjs.io/v3></script>"),
+                1);
+        String csv = ReportExporter.toCsvTechnologies(store);
+        assertTrue(csv.contains("\n'=CW-host,"), csv);
+        assertTrue(csv.contains(",'@CW-source,"), csv);
+    }
+
     @Test
     void emptyStoreExportsPlaceholder(@TempDir Path dir) {
         String md = ReportExporter.toMarkdown(new FingerprintStore(), FingerprintCatalog.loadDefault());

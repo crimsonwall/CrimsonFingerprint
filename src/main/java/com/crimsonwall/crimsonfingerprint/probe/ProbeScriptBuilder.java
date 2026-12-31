@@ -22,10 +22,14 @@ import com.crimsonwall.crimsonfingerprint.config.FingerprintConfig.CspMode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import org.parosproxy.paros.network.HttpHeader;
 
 /**
@@ -55,7 +59,7 @@ public final class ProbeScriptBuilder {
 
     private static final String REPORT_ONLY_CSP = "Content-Security-Policy-Report-Only";
 
-    // These directives do not control the probe script or its report.
+    // RELAX keeps these directives. Only "sandbox" can stop the probe. See sandboxBlocksProbe().
     private static final Set<String> KEPT_DIRECTIVES =
             Set.of("frame-ancestors", "sandbox", "form-action", "base-uri", "object-src",
                     "frame-src", "upgrade-insecure-requests", "block-all-mixed-content");
@@ -298,11 +302,19 @@ public final class ProbeScriptBuilder {
         for (String name : ENFORCING_CSP_HEADERS) {
             List<String> values = header.getHeaderValues(name);
             if (!values.isEmpty()) {
-                // RELAX keeps the directives that do not stop the probe.
-                String kept = mode == CspMode.RELAX ? unrelatedDirectives(values) : "";
+                // Each policy stays separate. A browser enforces all of them.
+                Set<String> kept = new LinkedHashSet<>();
+                if (mode == CspMode.RELAX) {
+                    for (String policy : policies(values)) {
+                        String reduced = unrelatedDirectives(policy);
+                        if (!reduced.isEmpty()) {
+                            kept.add(reduced);
+                        }
+                    }
+                }
                 header.setHeader(name, null);
-                if (!kept.isEmpty()) {
-                    header.addHeader(name, kept);
+                for (String policy : kept) {
+                    header.addHeader(name, policy);
                 }
                 changed = true;
             }
@@ -314,22 +326,49 @@ public final class ProbeScriptBuilder {
         return changed;
     }
 
-    /** Matches an enforcing Content-Security-Policy meta tag. The match stops at the tag end. */
-    private static final java.util.regex.Pattern META_CSP_TAG =
-            java.util.regex.Pattern.compile(
-                    "(?is)<meta\\b[^>]*http-equiv\\s*=\\s*[\"']?content-security-policy[\"']?[^>]*>");
+    /**
+     * Tells if a sandbox directive in a CSP header can stop the probe. The probe needs scripts and
+     * the page origin. RELAX does not add these rights, because that weakens the page.
+     */
+    public static boolean sandboxBlocksProbe(HttpHeader header) {
+        if (header == null) {
+            return false;
+        }
+        for (String name : ENFORCING_CSP_HEADERS) {
+            for (String policy : policies(header.getHeaderValues(name))) {
+                for (String directive : policy.split(";")) {
+                    List<String> words =
+                            Arrays.asList(directive.trim().toLowerCase(Locale.ROOT).split("\\s+"));
+                    if (words.get(0).equals("sandbox")) {
+                        if (!words.contains("allow-scripts")
+                                || !words.contains("allow-same-origin")) {
+                            return true;
+                        }
+                        // The browser ignores a second sandbox directive in one policy.
+                        break;
+                    }
+                }
+            }
+        }
+        return false;
+    }
 
-    /** Matches the quoted content attribute inside a meta tag. */
-    private static final java.util.regex.Pattern META_CONTENT_ATTR =
-            java.util.regex.Pattern.compile("(?is)(content\\s*=\\s*)([\"'])(.*?)\\2");
+    /** A comma separates two policies in one header value. */
+    private static List<String> policies(List<String> values) {
+        List<String> out = new ArrayList<>();
+        for (String value : values) {
+            out.addAll(Arrays.asList(value.split(",")));
+        }
+        return out;
+    }
 
     /**
      * Adjusts a CSP policy set in an HTML meta tag, to match the header behaviour.
      *
      * <p>RELAX keeps only the directives that do not block the probe. STRIP removes the meta
-     * policy. LEAVE changes nothing. The method edits the content of a meta CSP tag only. It never
-     * touches another tag. A meta CSP can block the probe report, so the header change alone is not
-     * enough.
+     * policy. LEAVE changes nothing. The method edits real meta CSP tags only. It does not change
+     * comments, scripts, templates or attribute values. A meta CSP can block the probe report, so
+     * the header change alone is not enough.
      *
      * @param html the response body
      * @param mode the configured CSP mode
@@ -339,57 +378,21 @@ public final class ProbeScriptBuilder {
         if (html == null || mode == null || mode == CspMode.LEAVE) {
             return html;
         }
-        java.util.regex.Matcher tag = META_CSP_TAG.matcher(html);
-        StringBuilder out = new StringBuilder();
-        int last = 0;
-        boolean changed = false;
-        while (tag.find()) {
-            out.append(html, last, tag.start());
-            out.append(rewriteMetaCspTag(tag.group(), mode));
-            last = tag.end();
-            changed = true;
-        }
-        if (!changed) {
-            return html;
-        }
-        out.append(html, last, html.length());
-        return out.toString();
+        return MetaCspRewriter.rewrite(
+                html, policy -> mode == CspMode.STRIP ? "" : unrelatedDirectives(policy));
     }
 
-    /** Rewrites one meta CSP tag. STRIP or an empty result removes the tag. */
-    private static String rewriteMetaCspTag(String metaTag, CspMode mode) {
-        if (mode == CspMode.STRIP) {
-            return "";
-        }
-        java.util.regex.Matcher content = META_CONTENT_ATTR.matcher(metaTag);
-        if (!content.find()) {
-            return metaTag;
-        }
-        String kept = unrelatedDirectives(List.of(content.group(3)));
-        if (kept.isEmpty()) {
-            // Nothing is left to enforce. Remove the whole tag.
-            return "";
-        }
-        return metaTag.substring(0, content.start())
-                + content.group(1)
-                + content.group(2)
-                + kept
-                + content.group(2)
-                + metaTag.substring(content.end());
-    }
-
-    private static String unrelatedDirectives(List<String> policies) {
-        Set<String> kept = new LinkedHashSet<>();
-        for (String value : policies) {
-            for (String directive : value.split("[;,]")) {
-                String trimmed = directive.trim();
-                String name = trimmed.split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
-                if (KEPT_DIRECTIVES.contains(name)) {
-                    kept.add(trimmed);
-                }
+    /** Reduces one policy. The browser uses only the first directive of each name. */
+    private static String unrelatedDirectives(String policy) {
+        Map<String, String> kept = new LinkedHashMap<>();
+        for (String directive : policy.split(";")) {
+            String trimmed = directive.trim();
+            String name = trimmed.split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+            if (KEPT_DIRECTIVES.contains(name)) {
+                kept.putIfAbsent(name, trimmed);
             }
         }
-        return String.join("; ", kept);
+        return String.join("; ", kept.values());
     }
 
     private static String jsEscape(String value) {

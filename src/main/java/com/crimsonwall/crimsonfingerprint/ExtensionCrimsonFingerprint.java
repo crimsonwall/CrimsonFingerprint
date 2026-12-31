@@ -95,6 +95,8 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
 
     private final Runnable saveListener = this::saveSessionStateSoon;
     private final Object stateLock = new Object();
+    // Keeps the session id and the store content in step during a save.
+    private final Object sessionLock = new Object();
     private final Timer stateSaveTimer = new Timer("CrimsonFingerprint-StateSaver", true);
     private volatile TimerTask pendingSaveTask;
     private volatile boolean loadingState;
@@ -141,29 +143,34 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
                         long id = session == null ? -1L : session.getSessionId();
                         // "Persist session" reports a change although the session is the same.
                         if (id == currentSessionId && id >= 0) {
-                            saveSessionStateNow(id);
+                            saveCurrentSessionState();
                             return;
                         }
-                        loadingState = true;
-                        try {
-                            tokenStore.clear();
-                            store.clear();
-                            alertHelper.clearDedup();
-                        } finally {
-                            loadingState = false;
+                        cancelPendingSave();
+                        // A running save must not see an empty store with the old session id.
+                        synchronized (sessionLock) {
+                            loadingState = true;
+                            try {
+                                tokenStore.clear();
+                                store.clear();
+                                alertHelper.clearDedup();
+                            } finally {
+                                loadingState = false;
+                            }
+                            currentSessionId = id;
                         }
                         CrimsonFingerprintPanel p = panel;
                         if (p != null) {
                             p.sessionReset();
                         }
-                        currentSessionId = id;
                         loadSessionState(id);
                     }
 
                     @Override
                     public void sessionAboutToChange(Session session) {
                         // ZAP passes null here, so use the stored session id.
-                        saveSessionStateNow(currentSessionId);
+                        cancelPendingSave();
+                        saveCurrentSessionState();
                     }
 
                     @Override
@@ -458,7 +465,7 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
                             synchronized (stateLock) {
                                 pendingSaveTask = null;
                             }
-                            saveSessionStateNow(currentSessionId);
+                            saveCurrentSessionState();
                         }
                     };
             try {
@@ -469,14 +476,26 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
         }
     }
 
-    private void saveSessionStateNow(long sessionId) {
-        if (sessionId < 0 || store == null) {
-            return;
+    private void cancelPendingSave() {
+        synchronized (stateLock) {
+            if (pendingSaveTask != null) {
+                pendingSaveTask.cancel();
+                pendingSaveTask = null;
+            }
         }
-        try {
-            SessionStateStore.save(stateFile(sessionId), store);
-        } catch (Exception e) {
-            LOGGER.debug("Could not save CrimsonFingerprint session state: {}", e.getMessage());
+    }
+
+    private void saveCurrentSessionState() {
+        synchronized (sessionLock) {
+            long sessionId = currentSessionId;
+            if (sessionId < 0 || store == null) {
+                return;
+            }
+            try {
+                SessionStateStore.save(stateFile(sessionId), store);
+            } catch (Exception e) {
+                LOGGER.debug("Could not save CrimsonFingerprint session state: {}", e.getMessage());
+            }
         }
     }
 
@@ -495,7 +514,7 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
     @Override
     public void unload() {
         try {
-            saveSessionStateNow(currentSessionId);
+            saveCurrentSessionState();
         } catch (RuntimeException e) {
             // ignore
         }

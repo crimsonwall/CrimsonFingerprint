@@ -27,6 +27,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.regex.Pattern;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.parosproxy.paros.core.proxy.ProxyListener;
@@ -95,7 +96,7 @@ public final class ProbeProxyListener implements ProxyListener {
                 String dest = header.getHeader("Sec-Fetch-Dest");
                 boolean htmlLike =
                         (accept != null && accept.toLowerCase(Locale.ROOT).contains("text/html"))
-                                || (dest != null && dest.equalsIgnoreCase("document"));
+                                || (dest != null && isDocumentDestination(dest));
                 if (htmlLike) {
                     // Cached/304 responses have no body to inject, so bypass conditional requests.
                     header.setHeader("If-None-Match", null);
@@ -154,7 +155,9 @@ public final class ProbeProxyListener implements ProxyListener {
         }
         String dest = msg.getRequestHeader().getHeader("Sec-Fetch-Dest");
         // Scripts load HTML fragments with fetch or XHR. Those must not change.
-        if (dest != null && !dest.equalsIgnoreCase("document")) {
+        if (dest != null && !isDocumentDestination(dest)) {
+            // A service worker also uses this path, so tell the user about the skip.
+            diagOnce("skipped-destination", uri, "Sec-Fetch-Dest is '" + dest + "', not a document");
             return;
         }
         HttpBody body = msg.getResponseBody();
@@ -175,6 +178,10 @@ public final class ProbeProxyListener implements ProxyListener {
         }
         // Without Sec-Fetch-Dest, only a full document gets the probe.
         if (dest == null && !isFullDocument(html)) {
+            diagOnce(
+                    "skipped-destination",
+                    uri,
+                    "No Sec-Fetch-Dest header and the body is not a full document");
             return;
         }
         if (!isLosslessWrite(body, html)) {
@@ -208,6 +215,12 @@ public final class ProbeProxyListener implements ProxyListener {
         }
         header.setHeader(HttpHeader.CACHE_CONTROL, "no-store, no-cache, must-revalidate");
         header.setHeader("Pragma", "no-cache");
+        if (ProbeScriptBuilder.sandboxBlocksProbe(header)) {
+            diag(
+                    "probe-blocked-sandbox",
+                    pageUrl,
+                    "The CSP sandbox directive can stop the probe or its report. It was not changed");
+        }
         if (cspChanged) {
             LOGGER.debug("CrimsonFingerprint relaxed CSP on {} for probe injection", pageUrl);
         }
@@ -300,9 +313,35 @@ public final class ProbeProxyListener implements ProxyListener {
         return "text/html".equals(media) || "application/xhtml+xml".equals(media);
     }
 
+    /** A frame holds a document too. */
+    private static boolean isDocumentDestination(String dest) {
+        return dest.equalsIgnoreCase("document")
+                || dest.equalsIgnoreCase("iframe")
+                || dest.equalsIgnoreCase("frame");
+    }
+
+    /** Matches the tags that only a full document usually has. */
+    private static final Pattern DOCUMENT_TAG =
+            Pattern.compile("(?i)<(?:!doctype|html|head|body)[\\s/>]");
+
+    /** Looks for a document tag near the start, after any leading space and comments. */
     private static boolean isFullDocument(String html) {
-        String start = html.substring(0, Math.min(html.length(), 4096)).toLowerCase(Locale.ROOT);
-        return start.contains("<html") || start.contains("<!doctype");
+        int i = html.startsWith("\uFEFF") ? 1 : 0;
+        while (i < html.length()) {
+            if (Character.isWhitespace(html.charAt(i))) {
+                i++;
+            } else if (html.startsWith("<!--", i)) {
+                int end = html.indexOf("-->", i + 2);
+                if (end < 0) {
+                    return false;
+                }
+                i = end + 3;
+            } else {
+                break;
+            }
+        }
+        String start = html.substring(i, (int) Math.min(html.length(), i + 4096L));
+        return DOCUMENT_TAG.matcher(start).find();
     }
 
     private static boolean isAttachment(HttpHeader header) {

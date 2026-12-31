@@ -35,7 +35,8 @@ public final class SessionStateStore {
 
     private SessionStateStore() {}
 
-    public static void save(Path file, FingerprintStore store) throws IOException {
+    /** Writes the state. The lock stops two saves from using the temporary file together. */
+    public static synchronized void save(Path file, FingerprintStore store) throws IOException {
         JSONObject root = new JSONObject();
         root.put("version", VERSION);
         JSONObject state = store == null ? new JSONObject() : store.exportState();

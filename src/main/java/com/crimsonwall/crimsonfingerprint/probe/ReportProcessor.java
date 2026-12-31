@@ -55,6 +55,8 @@ public final class ReportProcessor {
         }
         FingerprintCatalog catalog = extension.getCatalog();
         FingerprintConfig config = extension.getConfig();
+        // The probe sets this to false when its checks did not finish in time.
+        boolean checksComplete = report.optBoolean("checksComplete", true);
         // Defensive copy: bounds text/arrays/counts, strips the token and optionally redacts query values.
         JSONObject safeReport =
                 ReportSanitizer.sanitize(report, config == null || config.isRedactQueryValues());
@@ -81,7 +83,9 @@ public final class ReportProcessor {
             host = hostOf(pageUrl);
         }
         long now = System.currentTimeMillis();
-        boolean newLoad = !pending.reported;
+        // Replace the old checks only with a complete set, one time for each page load.
+        boolean replaceChecks = checksComplete && !pending.checksReplaced;
+        pending.checksReplaced |= checksComplete;
         extension.getTokenStore().markReported(pending);
         FingerprintReport page =
                 extension
@@ -95,7 +99,7 @@ public final class ReportProcessor {
                                 pending.historyId,
                                 newCalls(pending, report.optJSONArray("techniques")),
                                 catalog,
-                                newLoad);
+                                replaceChecks);
         if (page == null) {
             return null;
         }

@@ -53,6 +53,8 @@ public final class ProbeTokenStore {
         public final long createdAt;
         public volatile boolean reported;
         private int reportCount;
+        // True after a report with complete checks replaced the old checks.
+        volatile boolean checksReplaced;
         // Last reported call count by technique id. Guarded by this object.
         final Map<String, Long> lastCounts = new LinkedHashMap<>();
 
