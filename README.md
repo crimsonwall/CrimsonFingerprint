@@ -145,7 +145,7 @@ If your environment has a broken global `org.gradle.java.home`, pass `-Dorg.grad
    - **Page reports** shows runtime results. Select a page to inspect executed techniques, integrity findings, page changes, environment and raw JSON.
    - **Technologies** shows vendors recognised passively (and their source URLs/evidence).
    - **Techniques** shows every fingerprinting technique with passive/runtime sources.
-4. Check ZAP's **Alerts** tab for deduplicated alerts under plugin ID `60600`.
+4. Check ZAP's **Alerts** tab for deduplicated alerts under plugin ID `60800`.
 5. Export JSON or Markdown from the panel, or pull results from the API.
 
 ### Recommended workflow for bot-defence / anti-detect testing

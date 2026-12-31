@@ -36,7 +36,7 @@ import org.zaproxy.zap.extension.pscan.PluginPassiveScanner;
  */
 public class CrimsonFingerprintPassiveScanner extends PluginPassiveScanner {
 
-    public static final int PLUGIN_ID = 60600;
+    public static final int PLUGIN_ID = 60800;
 
     private static final int MAX_BODY = 2_000_000;
 

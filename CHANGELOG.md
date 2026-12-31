@@ -5,6 +5,12 @@ All notable changes to CrimsonFingerprint will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Plugin ID changed from `60600` to `60800` so it does not clash with CrimsonRules' passive web shell rule.
+
 ## [0.4.1] - 2026-12-30
 
 ### Fixed
@@ -86,7 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Passive scan rule (`60600`) that detects 21 fingerprinting technique families and 37 known fingerprinting, bot-management, fraud and identity vendors in HTML/JavaScript bodies, script URLs/globals, cookies and headers, and flags high-entropy Client Hints requests.
+- Passive scan rule (`60800`) that detects 21 fingerprinting technique families and 37 known fingerprinting, bot-management, fraud and identity vendors in HTML/JavaScript bodies, script URLs/globals, cookies and headers, and flags high-entropy Client Hints requests.
 - Data-driven detection catalog (`fingerprint-catalog.json`) for techniques, vendors and integrity checks, with optional user override file and runtime reload.
 - In-browser runtime probe injected into HTML responses before page scripts via a same-origin proxy-intercepted script, with per-page random token validation.
 - Fingerprinting runtime instrumentation for canvas/OffscreenCanvas, WebGL/WebGL2, WebGPU, audio, fonts, navigator/screen/navigator-hardware getters, media devices, WebRTC, permissions, Client Hints, battery, storage, speech, keyboard, media capabilities, timezone APIs, cookies and storage.

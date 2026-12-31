@@ -223,14 +223,14 @@ async function main() {
     expect(techniques.some((t) => t.techniqueId === 'canvas' && t.sources.includes('passive')), 'techniques view shows passive canvas');
 
     const alerts = (await api('/JSON/core/view/alerts/?baseurl=' + encodeURIComponent(TARGET) + '&start=0&count=500')).alerts || [];
-    const cfAlerts = alerts.filter((a) => String(a.pluginId) === '60600');
+    const cfAlerts = alerts.filter((a) => String(a.pluginId) === '60800');
     console.log('  cfg alerts:', cfAlerts.map((a) => `${a.alertRef}|${a.name}|${a.risk}`).join('\n              '));
-    expect(cfAlerts.some((a) => a.alertRef === '60600/vendor-fingerprintjs'), 'vendor alert raised');
-    expect(cfAlerts.some((a) => a.alertRef === '60600/vendor-datadome'), 'datadome cookie alert raised');
-    expect(cfAlerts.some((a) => a.alertRef === '60600/apis'), 'passive API usage alert raised');
-    expect(cfAlerts.some((a) => a.alertRef === '60600/client-hints'), 'high-entropy client hints alert raised');
-    expect(cfAlerts.some((a) => a.alertRef === '60600/runtime-techniques'), 'runtime technique alert raised');
-    expect(!cfAlerts.some((a) => a.alertRef === '60600/check-software_renderer'), 'INFO environment flag does not alert by default');
+    expect(cfAlerts.some((a) => a.alertRef === '60800/vendor-fingerprintjs'), 'vendor alert raised');
+    expect(cfAlerts.some((a) => a.alertRef === '60800/vendor-datadome'), 'datadome cookie alert raised');
+    expect(cfAlerts.some((a) => a.alertRef === '60800/apis'), 'passive API usage alert raised');
+    expect(cfAlerts.some((a) => a.alertRef === '60800/client-hints'), 'high-entropy client hints alert raised');
+    expect(cfAlerts.some((a) => a.alertRef === '60800/runtime-techniques'), 'runtime technique alert raised');
+    expect(!cfAlerts.some((a) => a.alertRef === '60800/check-software_renderer'), 'INFO environment flag does not alert by default');
 
     const urls = (await api('/JSON/core/view/urls/?start=0&count=1000')).urls || [];
     expect(!urls.some((u) => u.includes('__crimsonfingerprint__')), 'synthetic report endpoint not recorded in ZAP history');

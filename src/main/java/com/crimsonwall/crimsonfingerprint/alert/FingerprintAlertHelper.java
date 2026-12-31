@@ -47,7 +47,7 @@ public final class FingerprintAlertHelper {
     private static final Logger LOGGER = LogManager.getLogger(FingerprintAlertHelper.class);
 
     /** Stable ZAP plugin id for the CrimsonFingerprint passive/runtime rule family. */
-    public static final int PLUGIN_ID = 60600;
+    public static final int PLUGIN_ID = 60800;
 
     public static final String REF_VENDOR_PREFIX = PLUGIN_ID + "/vendor-";
     public static final String REF_APIS = PLUGIN_ID + "/apis";

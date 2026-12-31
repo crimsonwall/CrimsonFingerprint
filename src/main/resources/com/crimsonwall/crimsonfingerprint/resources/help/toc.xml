@@ -8,7 +8,7 @@
       <tocitem text="CrimsonFingerprint" target="crimsonfingerprint.introduction">
         <tocitem text="Work Panel" target="crimsonfingerprint.panel"/>
         <tocitem text="Options" target="crimsonfingerprint.options"/>
-        <tocitem text="Passive Rule (60600)" target="crimsonfingerprint.pscan"/>
+        <tocitem text="Passive Rule (60800)" target="crimsonfingerprint.pscan"/>
         <tocitem text="Runtime Integrity Checks" target="crimsonfingerprint.checks"/>
       </tocitem>
     </tocitem>
