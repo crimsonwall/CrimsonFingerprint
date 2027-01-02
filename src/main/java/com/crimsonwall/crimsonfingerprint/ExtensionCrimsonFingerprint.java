@@ -34,6 +34,7 @@ import com.crimsonwall.crimsonfingerprint.store.FingerprintStore;
 import com.crimsonwall.crimsonfingerprint.ui.CrimsonFingerprintPanel;
 import com.crimsonwall.crimsonfingerprint.ui.OptionsFingerprintPanel;
 import java.net.URL;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.awt.event.ItemEvent;
@@ -93,6 +94,12 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
     private volatile JToggleButton toolbarButton;
     private volatile long currentSessionId = -1L;
 
+    /** The session file of the state in memory. Empty text for a session with no file. */
+    private volatile String currentSessionFile = "";
+
+    /** Shows if a session change was a save or an open. */
+    private final SessionData sessionData = new SessionData();
+
     private final Runnable saveListener = this::saveSessionStateSoon;
     private final Object stateLock = new Object();
     // Keeps the session id and the store content in step during a save.
@@ -138,8 +145,11 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
                     @Override
                     public void sessionChanged(Session session) {
                         long id = session == null ? -1L : session.getSessionId();
-                        // "Persist session" reports a change although the session is the same.
-                        if (id == currentSessionId && id >= 0) {
+                        String file = SessionData.fileOf(session);
+                        // "Persist session" and "Save as" report a change although the data is
+                        // the same. A "Save as" copy and its original have the same ID.
+                        if (sessionData.isSame(session) && id == currentSessionId && id >= 0) {
+                            currentSessionFile = file;
                             saveCurrentSessionState();
                             return;
                         }
@@ -155,6 +165,7 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
                                 loadingState = false;
                             }
                             currentSessionId = id;
+                            currentSessionFile = file;
                         }
                         CrimsonFingerprintPanel p = panel;
                         if (p != null) {
@@ -168,6 +179,7 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
                         // ZAP passes null here, so use the stored session id.
                         cancelPendingSave();
                         saveCurrentSessionState();
+                        sessionData.remember(Model.getSingleton().getSession());
                     }
 
                     @Override
@@ -189,6 +201,8 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
         }
         if (current != null) {
             currentSessionId = current.getSessionId();
+            currentSessionFile = SessionData.fileOf(current);
+            sessionData.remember(current);
             loadSessionState(currentSessionId);
         }
         LOGGER.info("Crimson Fingerprint extension hooked successfully");
@@ -427,14 +441,14 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
 
     // --- per-session persistence ---------------------------------------------
 
-    private Path stateFile(long sessionId) {
+    private Path stateFile(long sessionId, String sessionFile) {
         String home;
         try {
             home = Constant.getZapHome();
         } catch (RuntimeException e) {
             home = ".";
         }
-        return Paths.get(home, "crimsonfingerprint", "session-" + sessionId + ".json");
+        return Paths.get(home, "crimsonfingerprint", SessionData.stateName(sessionId, sessionFile));
     }
 
     private void loadSessionState(long sessionId) {
@@ -443,7 +457,11 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
         }
         loadingState = true;
         try {
-            SessionStateStore.load(stateFile(sessionId), store);
+            Path file = stateFile(sessionId, currentSessionFile);
+            if (!Files.exists(file)) {
+                file = stateFile(sessionId, "");
+            }
+            SessionStateStore.load(file, store);
         } finally {
             loadingState = false;
         }
@@ -496,7 +514,14 @@ public final class ExtensionCrimsonFingerprint extends ExtensionAdaptor {
                 return;
             }
             try {
-                SessionStateStore.save(stateFile(sessionId), store);
+                Path file = stateFile(sessionId, currentSessionFile);
+                SessionStateStore.save(file, store);
+                // A session file that was moved, or a snapshot, has no file of its own. It uses
+                // the file of the ID.
+                Path shared = stateFile(sessionId, "");
+                if (!file.equals(shared)) {
+                    SessionStateStore.save(shared, store);
+                }
             } catch (Exception e) {
                 LOGGER.debug("Could not save Crimson Fingerprint session state: {}", e.getMessage());
             }

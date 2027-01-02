@@ -54,6 +54,7 @@ dependencies {
 
     testImplementation("org.zaproxy:zap:2.17.0")
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testImplementation("org.mockito:mockito-core:5.14.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
 }
 
@@ -131,5 +132,19 @@ if (mcpAddonJar.isFile) {
     logger.warn("MCP tools are NOT in this build. Use -PmcpAddonJar=<path of the mcp add-on file>.")
     sourceSets.named("main") {
         java.exclude("com/crimsonwall/crimsonfingerprint/mcp/**")
+    }
+}
+
+// The zaproxy plugin also checks the format of each properties file. Gradle caches and build
+// output of each level are not source, for example buildSrc/.gradle in a fresh copy.
+spotless {
+    format("properties") {
+        targetExclude(
+            "**/Messages_*_*.properties",
+            "**/gradle.properties",
+            "**/gradle-wrapper.properties",
+            "**/.gradle/**",
+            "**/build/**",
+        )
     }
 }

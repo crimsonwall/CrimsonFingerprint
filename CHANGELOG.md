@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - MCP tools for AI clients. They load only when the ZAP MCP add-on is installed. Results are redacted.
 
+### Fixed
+
+- The results of a "Save as" copy do not show when you open the original again.
+
 ## [0.4.2] - 2026-12-31
 
 ### Changed
